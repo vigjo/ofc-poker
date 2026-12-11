@@ -1,0 +1,417 @@
+{
+  "finalStreet" : [ {
+    "expected" : {
+      "actionOrder" : "first",
+      "model" : "uniform-draw-best-score-response",
+      "outcomes" : 2925,
+      "moves" : [ {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 36.00410256410257,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 36.00410256410257,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 18.004102564102563,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.004102564102563,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.004102564102563,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 18.004102564102563,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      } ]
+    },
+    "input" : {
+      "hero" : {
+        "top" : [ "Qh", "Qd" ],
+        "middle" : [ "8c", "8d", "8s", "4h" ],
+        "bottom" : [ "9s", "Ts", "Js", "Qs", "Ks" ]
+      },
+      "opponent" : {
+        "top" : [ "Jd", "Jc" ],
+        "middle" : [ "7c", "7d", "7s", "4c" ],
+        "bottom" : [ "2h", "5h", "6h", "9h", "Th" ]
+      },
+      "draw" : [ "Ah", "2c", "8h" ],
+      "discards" : [ ]
+    }
+  }, {
+    "expected" : {
+      "actionOrder" : "first",
+      "model" : "uniform-draw-best-score-response",
+      "outcomes" : 2024,
+      "moves" : [ {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 36.00592885375494,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 36.00592885375494,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 18.00592885375494,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.00592885375494,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.00592885375494,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 18.00592885375494,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      } ]
+    },
+    "input" : {
+      "hero" : {
+        "top" : [ "Qh", "Qd" ],
+        "middle" : [ "8c", "8d", "8s", "4h" ],
+        "bottom" : [ "9s", "Ts", "Js", "Qs", "Ks" ]
+      },
+      "opponent" : {
+        "top" : [ "Jd", "Jc" ],
+        "middle" : [ "7c", "7d", "7s", "4c" ],
+        "bottom" : [ "2h", "5h", "6h", "9h", "Th" ]
+      },
+      "draw" : [ "Ah", "2c", "8h" ],
+      "discards" : [ "Ac", "3s", "Kc" ]
+    }
+  }, {
+    "expected" : {
+      "actionOrder" : "second",
+      "model" : "completed-opponent-board",
+      "outcomes" : 1,
+      "moves" : [ {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 36.0,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "8h",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 36.0,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 18.0,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.0,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "8h"
+        },
+        "ev" : 18.0,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "8h",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "MIDDLE"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 18.0,
+        "evGap" : 18.0,
+        "fouled" : false,
+        "fantasyland" : true
+      } ]
+    },
+    "input" : {
+      "hero" : {
+        "top" : [ "Qh", "Qd" ],
+        "middle" : [ "8c", "8d", "8s", "4h" ],
+        "bottom" : [ "9s", "Ts", "Js", "Qs", "Ks" ]
+      },
+      "opponent" : {
+        "top" : [ "Jd", "Jc", "3s" ],
+        "middle" : [ "7c", "7d", "7s", "Kc", "4c" ],
+        "bottom" : [ "2h", "5h", "6h", "9h", "Th" ]
+      },
+      "draw" : [ "Ah", "2c", "8h" ],
+      "discards" : [ ]
+    }
+  }, {
+    "expected" : {
+      "actionOrder" : "second",
+      "model" : "completed-opponent-board",
+      "outcomes" : 1,
+      "moves" : [ {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ah",
+            "row" : "TOP"
+          }, {
+            "card" : "2c",
+            "row" : "TOP"
+          } ],
+          "discard" : "Ad"
+        },
+        "ev" : 32.0,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "2c",
+            "row" : "TOP"
+          }, {
+            "card" : "Ad",
+            "row" : "TOP"
+          } ],
+          "discard" : "Ah"
+        },
+        "ev" : 32.0,
+        "evGap" : 0.0,
+        "fouled" : false,
+        "fantasyland" : true
+      }, {
+        "move" : {
+          "placements" : [ {
+            "card" : "Ad",
+            "row" : "TOP"
+          }, {
+            "card" : "Ah",
+            "row" : "TOP"
+          } ],
+          "discard" : "2c"
+        },
+        "ev" : 0.0,
+        "evGap" : 32.0,
+        "fouled" : true,
+        "fantasyland" : false
+      } ]
+    },
+    "input" : {
+      "hero" : {
+        "top" : [ "Ac" ],
+        "middle" : [ "8c", "8d", "8s", "4h", "2d" ],
+        "bottom" : [ "9s", "Ts", "Js", "Qs", "Ks" ]
+      },
+      "opponent" : {
+        "top" : [ "Jh", "Jc", "Jd" ],
+        "middle" : [ "7c", "7d", "7s", "Kc", "4c" ],
+        "bottom" : [ "2h", "4d", "6h", "9h", "Th" ]
+      },
+      "draw" : [ "Ah", "Ad", "2c" ],
+      "discards" : [ ]
+    }
+  } ],
+  "fantasyland" : {
+    "expected" : {
+      "best" : {
+        "top" : [ "2c", "Ac", "Ad" ],
+        "middle" : [ "3d", "9c", "9d", "9h", "9s" ],
+        "bottom" : [ "As", "Js", "Ks", "Qs", "Ts" ],
+        "royalties" : 54,
+        "stays" : true
+      },
+      "partitions" : 72072
+    },
+    "input" : {
+      "draw" : [ "As", "Ks", "Qs", "Js", "Ts", "9c", "9d", "9h", "9s", "2c", "Ac", "Ad", "3d" ]
+    }
+  }
+}

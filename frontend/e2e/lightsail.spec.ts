@@ -57,15 +57,26 @@ test("seats reconnect to the persisted hand after a backend replacement", async 
   }
 });
 
-test("the served solver runs Wasm and the private VPS solver through Caddy", async ({ page }) => {
+test("practice rooms can be reopened from the same browser", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Display name").fill("Practice");
+  await page.getByLabel("Play both seats").check();
+  await page.getByRole("button", { name: "Create practice room" }).click();
+  await expect(page).toHaveURL(/\/practice\/[A-Z0-9]+$/);
+  await expect(page.locator(".game-board")).toBeVisible();
+  const roomUrl = page.url();
+  await page.goto("./");
+  await page.getByRole("link", { name: "Resume practice" }).click();
+  await expect(page).toHaveURL(roomUrl);
+  await expect(page.locator(".game-board")).toBeVisible();
+});
+
+test("the served solver ranks moves using Wasm", async ({ page }) => {
   await page.goto("./solver/");
   const moves = page.getByRole("group", { name: "Ranked moves" }).getByRole("button");
+  const wasm = page.waitForResponse((r) => r.url().endsWith("/ofc-study.wasm"));
   await page.getByRole("button", { name: "Analyze spot" }).click();
   await expect(moves).toHaveCount(6);
-  const device = await moves.allTextContents();
-  await page.getByRole("radio", { name: "VPS", exact: true }).check();
-  const response = page.waitForResponse((r) => r.url().endsWith("/ofc/solver/api/v1/analyze"));
-  await page.getByRole("button", { name: "Analyze spot" }).click();
-  expect((await response).status()).toBe(200);
-  await expect(moves).toHaveText(device);
+  expect((await wasm).status()).toBe(200);
+  expect((await page.request.post("./solver/api/v1/analyze", { data: {} })).status()).toBe(404);
 });

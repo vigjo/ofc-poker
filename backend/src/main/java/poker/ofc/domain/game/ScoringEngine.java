@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Scores a set of completed boards using the standard head-to-head Pineapple
@@ -49,6 +50,10 @@ public final class ScoringEngine {
     }
 
     public static HandResult score(List<String> playerIds, Map<String, Board> boards) {
+        return score(playerIds, boards, Set.of());
+    }
+
+    private static HandResult score(List<String> playerIds, Map<String, Board> boards, Set<String> fantasyland) {
         Map<String, EvaluatedBoard> evaluated = new LinkedHashMap<>();
         for (String playerId : playerIds) {
             Board board = boards.get(playerId);
@@ -74,7 +79,8 @@ public final class ScoringEngine {
                 total += result.total();
             }
 
-            boolean fantasylandNext = board.qualifiesForFantasyland() || board.qualifiesToStayInFantasyland();
+            boolean fantasylandNext = fantasyland.contains(playerId)
+                    ? board.qualifiesToStayInFantasyland() : board.qualifiesForFantasyland();
             results.add(new PlayerResult(playerId, self.fouled, self.royalties, total, vsOpponents, fantasylandNext));
         }
         return new HandResult(results);
@@ -89,7 +95,9 @@ public final class ScoringEngine {
         for (String playerId : hand.seatOrder()) {
             boards.put(playerId, hand.boardOf(playerId).board());
         }
-        return score(hand.seatOrder(), boards);
+        var fantasyland = hand.seatOrder().stream().filter(id -> hand.boardOf(id).isFantasyland())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return score(hand.seatOrder(), boards, fantasyland);
     }
 
     public static PairwiseResult scorePair(EvaluatedBoard self, EvaluatedBoard opponent, String opponentId) {

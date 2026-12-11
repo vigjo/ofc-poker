@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import { saveSeat } from "../session";
+import { loadPractice, rememberPractice, saveSeat } from "../session";
 import "./HomePage.css";
 
 export function HomePage() {
@@ -26,6 +26,9 @@ export function HomePage() {
   const [mode, setMode] = useState<"create" | "join">("create");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [practice, setPractice] = useState(false);
+  const [solverFeedback, setSolverFeedback] = useState(true);
+  const resumePractice = loadPractice();
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -36,12 +39,15 @@ export function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      const seat =
-        mode === "create"
+      const creatingPractice = mode === "create" && practice;
+      const seat = creatingPractice
+        ? await api.createPractice(displayName.trim(), solverFeedback)
+        : mode === "create"
           ? await api.createRoom(displayName.trim())
           : await api.joinRoom(inviteCode.trim().toUpperCase(), displayName.trim());
       saveSeat(seat);
-      navigate(`/room/${seat.roomId}`);
+      if (creatingPractice && seat.roomId) rememberPractice(seat.roomId);
+      navigate(`/${creatingPractice ? "practice" : "room"}/${seat.roomId}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -138,6 +144,28 @@ export function HomePage() {
                 />
               </label>
             )}
+            {mode === "create" && (
+              <div className="practice-options">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={practice}
+                    onChange={(event) => setPractice(event.target.checked)}
+                  />{" "}
+                  Play both seats
+                </label>
+                {practice && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={solverFeedback}
+                      onChange={(event) => setSolverFeedback(event.target.checked)}
+                    />{" "}
+                    Solver feedback after each hand
+                  </label>
+                )}
+              </div>
+            )}
 
             {error && (
               <p className="home-page__error" role="alert">
@@ -146,9 +174,20 @@ export function HomePage() {
             )}
 
             <button type="submit" className="home-page__submit" disabled={busy}>
-              {busy ? "Please wait…" : mode === "create" ? "Create room" : "Join room"}
+              {busy
+                ? "Please wait…"
+                : mode === "join"
+                  ? "Join room"
+                  : practice
+                    ? "Create practice room"
+                    : "Create room"}
             </button>
           </form>
+          {resumePractice && (
+            <Link className="practice-resume" to={`/practice/${resumePractice}`}>
+              Resume practice
+            </Link>
+          )}
         </div>
       </main>
     </div>

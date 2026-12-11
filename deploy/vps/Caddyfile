@@ -2,23 +2,7 @@
     encode zstd gzip
     redir /ofc /ofc/ 308
     redir /ofc/solver /ofc/solver/ 308
-    @studyAnalyze {
-        path /ofc/solver/api/v1/analyze /ofc/solver/api/v1/fantasyland
-        method POST
-    }
     route {
-        handle @studyAnalyze {
-            request_body {
-                max_size 8192
-            }
-            uri strip_prefix /ofc/solver
-            reverse_proxy solver:8787 {
-                header_up Host solver:8787
-                transport http {
-                    response_header_timeout 8s
-                }
-            }
-        }
         handle /ofc/solver/api/* {
             respond 404
         }

@@ -8,14 +8,6 @@ COPY solver/pom.xml ./solver/pom.xml
 COPY solver/src/ ./solver/src/
 RUN chmod +x backend/mvnw && ./backend/mvnw -B -ntp -f solver/pom.xml -Pwasm package -DskipTests
 
-FROM amazoncorretto:25-al2023-headless AS study-api
-WORKDIR /app
-COPY --from=study-build /repo/solver/target/ofc-study-1.0.0-SNAPSHOT.jar ./study.jar
-COPY --from=study-build /repo/solver/target/dependency/ ./lib/
-USER 10001
-EXPOSE 8787
-ENTRYPOINT ["java", "-Xmx96m", "-cp", "study.jar:lib/*", "poker.ofc.study.StudyServer", "--api-only", "8787"]
-
 FROM node:24-alpine AS study-web
 WORKDIR /src/solver/web
 COPY solver/web/package*.json ./
@@ -29,6 +21,7 @@ WORKDIR /repo/frontend
 COPY frontend/package*.json ./
 RUN npm ci --legacy-peer-deps
 COPY frontend/ ./
+COPY solver/web/src/ /repo/solver/web/src/
 ENV VITE_BASE_PATH=/ofc/
 ARG OFC_STUDY_ENABLED=false
 ENV VITE_STUDY_ENABLED=$OFC_STUDY_ENABLED

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { analyzeOnDevice, analyzeOnVps, supportsOnDevice } from './solver-client'
-import type { Analysis, Board, Engine, Errors, Move, Row } from './solver-client'
+import { analyzeOnDevice, supportsOnDevice } from './solver-client'
+import type { Analysis, Board, Errors, Move, Row } from './solver-client'
 import './study.css'
 
 const ROWS = ['top', 'middle', 'bottom'] as const
@@ -10,7 +10,6 @@ const CAPACITY = { top: 3, middle: 5, bottom: 5 }
 type BoardFields = Record<Row, string>
 type Section = 'hero' | 'opponent'
 type SpotFields = Record<Section, BoardFields> & { draw: string; discards: string }
-const ENGINE_KEY = 'ofc.study.engine'
 
 const EXAMPLE: SpotFields = {
   hero: { top: 'Qh Qd', middle: '8c 8d 8s 4h', bottom: '9s Ts Js Qs Ks' },
@@ -135,12 +134,6 @@ function Results({ analysis, hero, selected, select }: {
 
 function App() {
   const [deviceSupported] = useState(supportsOnDevice)
-  const [engine, setEngine] = useState<Engine | null>(() => {
-    try {
-      if (localStorage.getItem(ENGINE_KEY) === 'vps') return 'vps'
-    } catch { /* Storage can be unavailable in private browsing. */ }
-    return deviceSupported ? 'device' : null
-  })
   const [deviceError, setDeviceError] = useState(false)
   const [fields, setFields] = useState(EXAMPLE)
   const [result, setResult] = useState<{ analysis: Analysis; hero: Board } | null>(null)
@@ -154,18 +147,9 @@ function App() {
     setErrors({})
   }
 
-  function chooseEngine(next: Engine) {
-    setEngine(next)
-    setResult(null)
-    setErrors({})
-    setDeviceError(false)
-    try { localStorage.setItem(ENGINE_KEY, next) }
-    catch { /* The selection still applies to this page. */ }
-  }
-
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!engine) return
+    if (!deviceSupported || pending) return
     const hero = readBoard(fields.hero)
     setPending(true)
     setErrors({})
@@ -175,7 +159,7 @@ function App() {
       const spot = {
         hero, opponent: readBoard(fields.opponent), draw: splitCards(fields.draw), discards: splitCards(fields.discards),
       }
-      const outcome = await (engine === 'device' ? analyzeOnDevice(spot) : analyzeOnVps(spot))
+      const outcome = await analyzeOnDevice(spot)
       if ('errors' in outcome) {
         setErrors(outcome.errors)
         return
@@ -183,8 +167,7 @@ function App() {
       setSelected(0)
       setResult({ analysis: outcome, hero })
     } catch {
-      if (engine === 'device') setDeviceError(true)
-      else setErrors({ spot: 'The VPS could not analyze this spot. Try again or use On-device.' })
+      setDeviceError(true)
     } finally {
       setPending(false)
     }
@@ -208,18 +191,6 @@ function App() {
           </div>
           <form onSubmit={analyze}>
             <fieldset className="editor-fields" disabled={pending}>
-              <fieldset className="engine-choice">
-                <legend>Run analysis on</legend>
-                <label>
-                  <input type="radio" name="engine" checked={engine === 'device'} disabled={!deviceSupported}
-                    onChange={() => chooseEngine('device')} /> On-device
-                </label>
-                <label>
-                  <input type="radio" name="engine" checked={engine === 'vps'}
-                    onChange={() => chooseEngine('vps')} /> VPS
-                </label>
-                <p>{engine === 'vps' ? 'Analyzing sends this spot to the server.' : 'On-device analysis keeps this spot in your browser.'}</p>
-              </fieldset>
               <div className="examples">
                 <span>Load example</span>
                 <button type="button" onClick={() => edit({
@@ -239,15 +210,13 @@ function App() {
                 <Field name="discards" label="Earlier discards" hint="optional" value={fields.discards} error={errors.discards}
                   onChange={discards => edit({ ...fields, discards })} />
               </div>
-              <button className="analyze" type="submit" disabled={!engine}>{pending ? 'Analyzing…' : 'Analyze spot'} <span aria-hidden="true">→</span></button>
+              <button className="analyze" type="submit" disabled={!deviceSupported}>
+                {pending ? 'Analyzing…' : deviceError ? 'Retry analysis' : 'Analyze spot'} <span aria-hidden="true">→</span>
+              </button>
             </fieldset>
           </form>
-          {((!deviceSupported && !engine) || deviceError) && (
-            <div className="engine-fallback">
-              <p role="alert">{deviceSupported ? 'The on-device solver could not run.' : 'This browser cannot run the on-device solver.'}</p>
-              <button type="button" onClick={() => chooseEngine('vps')}>Use VPS</button>
-            </div>
-          )}
+          {!deviceSupported && <p className="error form-error" role="alert">This browser cannot run the on-device solver.</p>}
+          {deviceError && <p className="error form-error" role="alert">The on-device solver could not run. Try again.</p>}
           {Object.keys(errors).length > 0 && <p className="error form-error" role="alert">{errors.spot ?? 'Check the highlighted fields.'}</p>}
         </section>
         <section className="results" aria-labelledby="results-title" aria-busy={pending}>

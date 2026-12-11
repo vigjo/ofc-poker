@@ -20,7 +20,7 @@ class SqliteRoomRepositoryTest {
     private RoomSnapshot snapshot(long version) {
         Instant now = Instant.now();
         return new RoomSnapshot("ABC123", "ABC123", version, RoomStatus.WAITING,
-                List.of(), null, null, Set.of(), Map.of(), now, now);
+                List.of(), null, null, Set.of(), Map.of(), now, now, null);
     }
 
     @Test

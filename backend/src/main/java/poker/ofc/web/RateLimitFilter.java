@@ -50,7 +50,7 @@ public class RateLimitFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext requestContext) {
         String path = requestContext.getUriInfo().getPath();
         boolean guarded = requestContext.getMethod().equals("POST")
-                && (path.equals("api/rooms") || path.matches("api/rooms/[^/]+/join"));
+                && (path.equals("api/rooms") || path.equals("api/rooms/practice") || path.matches("api/rooms/[^/]+/join"));
         if (!guarded) {
             return;
         }

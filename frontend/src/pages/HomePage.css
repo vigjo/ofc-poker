@@ -223,3 +223,19 @@
 .home-page__error {
   color: #a02a35;
 }
+.practice-options {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.practice-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.practice-resume {
+  color: inherit;
+  display: inline-block;
+  margin-top: 1rem;
+}

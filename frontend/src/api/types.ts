@@ -11,6 +11,7 @@ export type PlacementDto = components["schemas"]["PlacementDto"];
 export type MoveRequest = components["schemas"]["MoveRequest"];
 export type PlayerResult = components["schemas"]["PlayerResult"];
 export type HandResult = components["schemas"]["HandResult"];
+export type PracticeDecision = components["schemas"]["PracticeDecision"];
 
 export const ROWS: Row[] = ["TOP", "MIDDLE", "BOTTOM"];
 

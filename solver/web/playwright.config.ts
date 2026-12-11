@@ -1,4 +1,3 @@
-import { delimiter } from 'node:path'
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
@@ -10,7 +9,7 @@ export default defineConfig({
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
   webServer: {
-    command: `java -cp "../target/classes${delimiter}../target/dependency/*" poker.ofc.study.StudyServer dist 8788`,
+    command: 'npm run preview',
     url: 'http://127.0.0.1:8788',
     reuseExistingServer: false,
   },

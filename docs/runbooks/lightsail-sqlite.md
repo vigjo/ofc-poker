@@ -1,9 +1,9 @@
 # OFC on Lightsail
 
-GitHub Actions builds three Linux amd64 images from a single commit. It tests
+GitHub Actions builds two Linux amd64 images from a single commit. It tests
 them together behind Caddy with disposable SQLite storage and signing keys.
 Passing pushes to `main` publish an artifact for the Lightsail timer. Pull
-requests run the same tests.
+requests run the same tests. The web image serves the WebAssembly solver.
 
 On the host, run `sudo games-deploy status ofc` to see the active and previous
 release, and `sudo journalctl -u games-deploy.service` for deployment logs.

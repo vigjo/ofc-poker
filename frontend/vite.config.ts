@@ -14,6 +14,16 @@ export default defineConfig({
         }
       : {},
   plugins: [react()],
+  server: {
+    fs: { allow: [".", "../solver/web/src"] },
+    proxy: {
+      "/ofc/solver/assets/wasm": {
+        target: "http://127.0.0.1:8788",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ofc\/solver/, ""),
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,

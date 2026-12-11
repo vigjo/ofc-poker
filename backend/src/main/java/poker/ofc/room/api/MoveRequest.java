@@ -13,5 +13,5 @@ import java.util.List;
  * the server (see {@code Room#applyMove}).
  */
 public record MoveRequest(@NotBlank String requestId, @NotNull @Size(min = 1, max = 13) List<PlacementDto> placements,
-                           Card discard) {
+                           Card discard, String actingPlayerId, Long expectedVersion) {
 }

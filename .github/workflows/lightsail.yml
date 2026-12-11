@@ -33,18 +33,16 @@ jobs:
         run: |
           docker build --platform linux/amd64 -t "ofc-backend:$GITHUB_SHA" backend
           docker build --platform linux/amd64 -f deploy/vps/Dockerfile.web \
-            --target study-api -t "ofc-solver:$GITHUB_SHA" .
-          docker build --platform linux/amd64 -f deploy/vps/Dockerfile.web \
             --build-arg OFC_STUDY_ENABLED=true -t "ofc-web:$GITHUB_SHA" .
       - name: Generate backend SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: ofc-backend:${{ github.sha }}
           format: cyclonedx-json
           output-file: backend-sbom.cdx.json
           upload-release-assets: false
       - name: Scan the backend release image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ofc-backend:${{ github.sha }}
           format: table
@@ -77,13 +75,13 @@ jobs:
         run: |
           set -o pipefail
           mkdir release
-          for service in backend solver web; do
+          for service in backend web; do
             printf '%s %s\n' "$service" "$(docker image inspect -f '{{.Id}}' "ofc-$service:$GITHUB_SHA")"
           done | jq -Rn '[inputs | split(" ") | {key:.[0], value:.[1]}] | from_entries' > images.json
           jq -n --arg sha "$GITHUB_SHA" --argjson run_id "$GITHUB_RUN_ID" \
             --argjson attempt "$GITHUB_RUN_ATTEMPT" --slurpfile images images.json \
             '{app:"ofc", sha:$sha, run_id:$run_id, attempt:$attempt, images:$images[0]}' > release/manifest.json
-          docker save "ofc-backend:$GITHUB_SHA" "ofc-solver:$GITHUB_SHA" "ofc-web:$GITHUB_SHA" \
+          docker save "ofc-backend:$GITHUB_SHA" "ofc-web:$GITHUB_SHA" \
             | gzip -1 > release/images.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

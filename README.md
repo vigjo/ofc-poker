@@ -9,8 +9,8 @@ implemented, and [`docs/adr/`](docs/adr) for the architecture decisions
 behind the stack.
 
 Production runs at [games.joevig.com/ofc/](https://games.joevig.com/ofc/) on
-Lightsail. Caddy serves the frontend and proxies the game backend and study
-solver. The backend stores rooms in SQLite. See the
+Lightsail. Caddy serves the frontend and the in-browser study solver, and
+proxies the game backend. The backend stores rooms in SQLite. See the
 [Lightsail runbook](docs/runbooks/lightsail-sqlite.md).
 
 ## Legacy ECS architecture
@@ -101,7 +101,7 @@ npm run e2e
 - `.github/workflows/terraform-ci.yml` runs `fmt`/`validate`/`plan` for both
   Terraform environments on pull requests that touch `infra/`.
 - `.github/workflows/lightsail.yml` runs the backend, frontend, and solver
-  checks and tests all three release images together with SQLite. A passing
+  checks and tests both release images together with SQLite. A passing
   `main` build uploads those exact images for the Lightsail deploy timer.
 
 ## AWS infrastructure

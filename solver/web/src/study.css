@@ -42,13 +42,6 @@ h1, h2, h3, p { margin: 0; }
 .section-heading h2 { font: 400 1.65rem/1.2 Georgia, serif; }
 .section-heading p { font-size: .89rem; margin-top: 6px; }
 .editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
-.engine-choice { border: 0; margin: 0 0 18px; padding: 0; }
-.engine-choice legend { font-weight: 650; margin-bottom: 5px; padding: 0; }
-.engine-choice label { display: inline-flex; align-items: center; gap: 4px; margin-right: 13px; font-size: .88rem; }
-.engine-choice input { accent-color: var(--accent); }
-.engine-choice p { color: var(--muted); font-size: .77rem; margin-top: 5px; }
-.engine-fallback { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: .82rem; }
-.engine-fallback button { border: 1px solid var(--line); border-radius: 5px; background: #213e36; color: var(--ink); padding: 5px 10px; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 20px; color: var(--muted); font-size: .8rem; }
 .examples span { margin-right: 3px; }
 .examples button { border: 1px solid #49675e; background: #213e36; color: var(--ink); border-radius: 6px; padding: 5px 10px; }

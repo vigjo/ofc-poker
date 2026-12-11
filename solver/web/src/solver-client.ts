@@ -21,7 +21,6 @@ export type FantasylandResult = { best: (Board & { royalties: number; stays: boo
 export type FantasylandSpot = { draw: string[] }
 export type SolveMessage = (Spot | FantasylandSpot) & { assetBase?: string }
 type SolverOutcome = Outcome | FantasylandResult
-export type Engine = 'device' | 'vps'
 type WorkerResult = { outcome: SolverOutcome } | { failed: true }
 
 export function supportsOnDevice() {
@@ -77,36 +76,4 @@ export function analyzeOnDevice(spot: Spot, assetBase?: string, signal?: AbortSi
 
 export function analyzeFantasylandOnDevice(spot: FantasylandSpot, assetBase?: string, signal?: AbortSignal) {
   return runWorker<FantasylandResult | { errors: Errors }>({ ...spot, assetBase }, signal)
-}
-
-async function runVps<T extends SolverOutcome>(
-  endpoint: string, spot: Spot | FantasylandSpot, base: string, signal?: AbortSignal,
-): Promise<T | { errors: Errors }> {
-  if (signal?.aborted) throw signal.reason
-  const controller = new AbortController()
-  const abort = () => controller.abort()
-  const timeout = window.setTimeout(abort, 10_000)
-  signal?.addEventListener('abort', abort, { once: true })
-  try {
-    const response = await fetch(`${base}api/v1/${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(spot),
-      signal: controller.signal,
-    })
-    if (response.status === 429) return { errors: { spot: 'VPS busy. Try again or use On-device.' } }
-    if (!response.ok && response.status !== 400) throw new Error('VPS analysis failed')
-    return await response.json()
-  } finally {
-    window.clearTimeout(timeout)
-    signal?.removeEventListener('abort', abort)
-  }
-}
-
-export function analyzeOnVps(spot: Spot, base = import.meta.env.BASE_URL, signal?: AbortSignal) {
-  return runVps<Outcome>('analyze', spot, base, signal)
-}
-
-export function analyzeFantasylandOnVps(spot: FantasylandSpot, base: string, signal?: AbortSignal) {
-  return runVps<FantasylandResult>('fantasyland', spot, base, signal)
 }
