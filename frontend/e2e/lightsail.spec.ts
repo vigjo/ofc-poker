@@ -63,6 +63,7 @@ test("practice rooms can be reopened from the same browser", async ({ page }) =>
   await page.getByLabel("Play both seats").check();
   await page.getByRole("button", { name: "Create practice room" }).click();
   await expect(page).toHaveURL(/\/practice\/[A-Z0-9]+$/);
+  await page.getByRole("button", { name: "Start game" }).click();
   await expect(page.locator(".game-board")).toBeVisible();
   const roomUrl = page.url();
   await page.goto("./");

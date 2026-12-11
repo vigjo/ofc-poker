@@ -94,6 +94,12 @@ jobs:
       - name: Collect container logs
         if: failure() && env.OFC_TEST_DIR != ''
         run: docker compose logs --no-color
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: lightsail-playwright-report
+          path: frontend/playwright-report
+          if-no-files-found: ignore
       - name: Stop the test stack
         if: always() && env.OFC_TEST_DIR != ''
         run: docker compose down --volumes --remove-orphans
