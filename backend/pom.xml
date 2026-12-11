@@ -17,6 +17,7 @@
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.version>3.33.5</quarkus.platform.version>
     <quarkus.version>${quarkus.platform.version}</quarkus.version>
+    <httpcore5.version>5.4.3</httpcore5.version>
     <awssdk.version>2.46.7</awssdk.version>
     <surefire-plugin.version>3.5.4</surefire-plugin.version>
     <skipITs>true</skipITs>
@@ -24,6 +25,17 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- Keep both HttpCore transports on a patched release ahead of the Quarkus BOM. -->
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5-h2</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
       <dependency>
         <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>${quarkus.platform.artifact-id}</artifactId>
