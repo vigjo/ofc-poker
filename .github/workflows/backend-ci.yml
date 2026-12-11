@@ -73,6 +73,21 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Smoke-test the built backend image
+        run: |
+          docker compose up -d --wait dynamodb-local
+          docker run -d --name ofc-backend-smoke --network host \
+            -e JAVA_OPTS=-Dquarkus.profile=dev ofc-backend:ci
+          trap 'docker rm -f ofc-backend-smoke >/dev/null' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health/ready; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ofc-backend-smoke
+          exit 1
+
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
         with:
