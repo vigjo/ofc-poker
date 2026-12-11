@@ -33,7 +33,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
 
@@ -73,7 +73,7 @@ jobs:
           TF_VAR_backend_image_tag: ${{ github.sha }}
 
       # --- Frontend: build against the just-applied API URL, publish, invalidate ---
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm

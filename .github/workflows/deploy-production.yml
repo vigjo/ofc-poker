@@ -45,7 +45,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
 
@@ -68,7 +68,7 @@ jobs:
           TF_VAR_alert_emails_csv: ${{ vars.ALERT_EMAILS }}
           TF_VAR_backend_image_tag: ${{ steps.image.outputs.tag }}
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
