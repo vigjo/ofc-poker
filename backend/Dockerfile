@@ -25,7 +25,9 @@ RUN ./mvnw -q -B package -DskipTests -Dquarkus.package.jar.type=fast-jar
 # ---------------------------------------------------------------------------
 FROM amazoncorretto:27-al2023-headless AS runtime
 
-RUN yum install -y shadow-utils >/dev/null && \
+# Use the AL2023 snapshot that includes the expat, glibc, and libyaml fixes.
+RUN yum -y --releasever=2023.12.20261210 upgrade && \
+    yum install -y shadow-utils >/dev/null && \
     groupadd --system --gid 1000 quarkus && \
     useradd --system --uid 1000 --gid quarkus --home-dir /app --shell /sbin/nologin quarkus && \
     yum remove -y shadow-utils >/dev/null && \
