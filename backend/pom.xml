@@ -15,15 +15,27 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
-    <quarkus.platform.version>3.33.2.1</quarkus.platform.version>
+    <quarkus.platform.version>3.33.5</quarkus.platform.version>
     <quarkus.version>${quarkus.platform.version}</quarkus.version>
     <awssdk.version>2.46.7</awssdk.version>
+    <httpcore5.version>5.4.4</httpcore5.version>
     <surefire-plugin.version>3.5.4</surefire-plugin.version>
     <skipITs>true</skipITs>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <!-- Keep HTTP/1 and HTTP/2 on the same patched Apache HttpCore release. -->
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5-h2</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
       <dependency>
         <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>${quarkus.platform.artifact-id}</artifactId>

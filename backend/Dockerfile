@@ -25,7 +25,8 @@ RUN ./mvnw -q -B package -DskipTests -Dquarkus.package.jar.type=fast-jar
 # ---------------------------------------------------------------------------
 FROM amazoncorretto:25-al2023-headless AS runtime
 
-RUN yum install -y shadow-utils >/dev/null && \
+RUN yum upgrade -y --security --releasever=latest >/dev/null && \
+    yum install -y --releasever=latest shadow-utils >/dev/null && \
     groupadd --system --gid 1000 quarkus && \
     useradd --system --uid 1000 --gid quarkus --home-dir /app --shell /sbin/nologin quarkus && \
     yum remove -y shadow-utils >/dev/null && \
