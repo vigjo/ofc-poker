@@ -1,0 +1,40 @@
+FROM amazoncorretto:25-al2023 AS study-build
+RUN yum install -y tar gzip findutils && yum clean all
+WORKDIR /repo
+COPY backend/.mvn/ ./backend/.mvn/
+COPY backend/mvnw ./backend/mvnw
+COPY backend/src/main/java/poker/ofc/domain/ ./backend/src/main/java/poker/ofc/domain/
+COPY solver/pom.xml ./solver/pom.xml
+COPY solver/src/ ./solver/src/
+RUN chmod +x backend/mvnw && ./backend/mvnw -B -ntp -f solver/pom.xml -Pwasm package -DskipTests
+
+FROM amazoncorretto:25-al2023-headless AS study-api
+WORKDIR /app
+COPY --from=study-build /repo/solver/target/ofc-study-1.0.0-SNAPSHOT.jar ./study.jar
+COPY --from=study-build /repo/solver/target/dependency/ ./lib/
+USER 10001
+EXPOSE 8787
+ENTRYPOINT ["java", "-Xmx96m", "-cp", "study.jar:lib/*", "poker.ofc.study.StudyServer", "--api-only", "8787"]
+
+FROM node:24-alpine AS study-web
+WORKDIR /src/solver/web
+COPY solver/web/package*.json ./
+RUN npm ci
+COPY solver/web/ ./
+COPY --from=study-build /repo/solver/target/wasm-assets /src/solver/target/wasm-assets
+RUN npm run build -- --base=/ofc/solver/
+
+FROM node:22-alpine AS build
+WORKDIR /repo/frontend
+COPY frontend/package*.json ./
+RUN npm ci --legacy-peer-deps
+COPY frontend/ ./
+ENV VITE_BASE_PATH=/ofc/
+ARG OFC_STUDY_ENABLED=false
+ENV VITE_STUDY_ENABLED=$OFC_STUDY_ENABLED
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY deploy/vps/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/frontend/dist /srv
+COPY --from=study-web /src/solver/web/dist /study

@@ -1,0 +1,101 @@
+name: OFC Lightsail CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    uses: ./.github/workflows/backend-ci.yml
+  frontend:
+    uses: ./.github/workflows/frontend-ci.yml
+  solver:
+    uses: ./.github/workflows/solver-ci.yml
+  release:
+    needs: [backend, frontend, solver]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMPOSE_FILE: ${{ github.workspace }}/deploy/vps/ci.compose.yaml
+      COMPOSE_PROJECT_NAME: ofc-lightsail-ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the Linux release images
+        run: |
+          docker build --platform linux/amd64 -t "ofc-backend:$GITHUB_SHA" backend
+          docker build --platform linux/amd64 -f deploy/vps/Dockerfile.web \
+            --target study-api -t "ofc-solver:$GITHUB_SHA" .
+          docker build --platform linux/amd64 -f deploy/vps/Dockerfile.web \
+            --build-arg OFC_STUDY_ENABLED=true -t "ofc-web:$GITHUB_SHA" .
+      - name: Generate backend SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ofc-backend:${{ github.sha }}
+          format: cyclonedx-json
+          output-file: backend-sbom.cdx.json
+          upload-release-assets: false
+      - name: Scan the backend release image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ofc-backend:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Start the isolated SQLite stack
+        run: |
+          OFC_TEST_DIR="$RUNNER_TEMP/ofc-lightsail"
+          export OFC_TEST_DIR
+          echo "OFC_TEST_DIR=$OFC_TEST_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$OFC_TEST_DIR"/{data,keys}
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$OFC_TEST_DIR/keys/privateKey.pem"
+          openssl pkey -in "$OFC_TEST_DIR/keys/privateKey.pem" -pubout -out "$OFC_TEST_DIR/keys/publicKey.pem"
+          chmod 644 "$OFC_TEST_DIR"/keys/*.pem
+          sudo chown 1000:1000 "$OFC_TEST_DIR/data"
+          docker compose config -q
+          docker compose up -d --wait --wait-timeout 90
+          curl --fail --retry 4 --retry-connrefused http://127.0.0.1:4174/ofc/
+      - name: Test the images through Caddy
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_OFC_BASE: http://127.0.0.1:4174/ofc/
+        run: |
+          npm ci --legacy-peer-deps
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Bundle the tested images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -o pipefail
+          mkdir release
+          for service in backend solver web; do
+            printf '%s %s\n' "$service" "$(docker image inspect -f '{{.Id}}' "ofc-$service:$GITHUB_SHA")"
+          done | jq -Rn '[inputs | split(" ") | {key:.[0], value:.[1]}] | from_entries' > images.json
+          jq -n --arg sha "$GITHUB_SHA" --argjson run_id "$GITHUB_RUN_ID" \
+            --argjson attempt "$GITHUB_RUN_ATTEMPT" --slurpfile images images.json \
+            '{app:"ofc", sha:$sha, run_id:$run_id, attempt:$attempt, images:$images[0]}' > release/manifest.json
+          docker save "ofc-backend:$GITHUB_SHA" "ofc-solver:$GITHUB_SHA" "ofc-web:$GITHUB_SHA" \
+            | gzip -1 > release/images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: lightsail-${{ github.run_attempt }}
+          path: release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - name: Collect container logs
+        if: failure() && env.OFC_TEST_DIR != ''
+        run: docker compose logs --no-color
+      - name: Stop the test stack
+        if: always() && env.OFC_TEST_DIR != ''
+        run: docker compose down --volumes --remove-orphans

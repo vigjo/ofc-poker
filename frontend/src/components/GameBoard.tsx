@@ -262,7 +262,15 @@ export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
             size="lg"
             draftByRow={canAct ? draftByRow : undefined}
             onRowClick={canAct ? handleRowClick : undefined}
-            onCardDrop={canAct ? (row) => { const card = draggedCard.current; draggedCard.current = null; if (card && unassigned.includes(card)) placeCardOnRow(card, row); } : undefined}
+            onCardDrop={
+              canAct
+                ? (row) => {
+                    const card = draggedCard.current;
+                    draggedCard.current = null;
+                    if (card && unassigned.includes(card)) placeCardOnRow(card, row);
+                  }
+                : undefined
+            }
             highlightRows={
               showRowHotkeys && me
                 ? ROWS.filter((row) => rowCapacityRemaining(row, me) > 0)
@@ -283,7 +291,9 @@ export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
                     selected={selectedCard === card}
                     hotkeyBadge={hotkeyBadgeForIndex(index)}
                     onClick={() => setSelectedCard(selectedCard === card ? null : card)}
-                    onDragStart={() => { draggedCard.current = card; }}
+                    onDragStart={() => {
+                      draggedCard.current = card;
+                    }}
                   />
                 ))}
               </div>

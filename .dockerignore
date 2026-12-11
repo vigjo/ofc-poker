@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/.env
+**/.env.*
+deploy/vps/data
+deploy/vps/keys
+*.log

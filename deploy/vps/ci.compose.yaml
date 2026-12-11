@@ -1,0 +1,27 @@
+services:
+  backend:
+    image: ofc-backend:${GITHUB_SHA:?}
+    environment:
+      OFC_STORAGE: sqlite
+      QUARKUS_HTTP_CORS_ORIGINS: http://127.0.0.1:4174
+      OFC_SQLITE_PATH: /data/rooms.db
+      OFC_JWT_PRIVATE_KEY_PATH: /keys/privateKey.pem
+      OFC_JWT_PUBLIC_KEY_PATH: /keys/publicKey.pem
+      OFC_RATE_LIMIT_TRUST_PROXY: "true"
+      JAVA_OPTS: -Xmx256m
+    volumes:
+      - ${OFC_TEST_DIR:?}/data:/data
+      - ${OFC_TEST_DIR:?}/keys:/keys:ro
+  solver:
+    image: ofc-solver:${GITHUB_SHA:?}
+    environment:
+      OFC_STUDY_PROXY_HOST: solver:8787
+    cpus: 0.5
+    mem_limit: 192m
+  web:
+    image: ofc-web:${GITHUB_SHA:?}
+    ports:
+      - 127.0.0.1:4174:80
+    depends_on:
+      - backend
+      - solver

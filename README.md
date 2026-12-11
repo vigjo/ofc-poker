@@ -8,7 +8,12 @@ See [`docs/rules.md`](docs/rules.md) for the exact rules/scoring variant
 implemented, and [`docs/adr/`](docs/adr) for the architecture decisions
 behind the stack.
 
-## Architecture
+Production runs at [games.joevig.com/ofc/](https://games.joevig.com/ofc/) on
+Lightsail. Caddy serves the frontend and proxies the game backend and study
+solver. The backend stores rooms in SQLite. See the
+[Lightsail runbook](docs/runbooks/lightsail-sqlite.md).
+
+## Legacy ECS architecture
 
 ```mermaid
 flowchart LR
@@ -95,9 +100,9 @@ npm run e2e
   run against DynamoDB Local + the packaged backend (frontend).
 - `.github/workflows/terraform-ci.yml` runs `fmt`/`validate`/`plan` for both
   Terraform environments on pull requests that touch `infra/`.
-- `.github/workflows/deploy-staging.yml` and `deploy-production.yml`
-  Terraform-apply and redeploy via GitHub OIDC (no long-lived AWS keys);
-  production requires an approved GitHub Environment review.
+- `.github/workflows/lightsail.yml` runs the backend, frontend, and solver
+  checks and tests all three release images together with SQLite. A passing
+  `main` build uploads those exact images for the Lightsail deploy timer.
 
 ## AWS infrastructure
 
@@ -105,7 +110,7 @@ npm run e2e
 
 - **`infra/bootstrap/`** - one-time, manually-applied setup: the shared
   Terraform state bucket, the ECR repository, and the GitHub Actions OIDC
-  provider/IAM roles every workflow assumes. See
+  provider/IAM roles for the legacy workflows. See
   [`docs/runbooks/aws-bootstrap.md`](docs/runbooks/aws-bootstrap.md) to go
   from a bare AWS account to a deployable one.
 - **`infra/modules/`** - reusable building blocks (network, DynamoDB, JWT
