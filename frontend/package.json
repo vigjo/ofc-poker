@@ -36,7 +36,7 @@
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.71.0",
     "prettier": "^3.9.5",
-    "typescript": "~6.0.2",
+    "typescript": "~7.0.2",
     "vite": "^8.4.2",
     "vitest": "^4.1.12"
   }
