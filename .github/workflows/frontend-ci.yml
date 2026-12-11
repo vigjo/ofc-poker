@@ -42,6 +42,10 @@ jobs:
         working-directory: frontend
         run: npm run format:check
 
+      - name: Verify OpenAPI type generation
+        working-directory: frontend
+        run: npx --no-install openapi-typescript openapi.yaml -o "$RUNNER_TEMP/ofc-api-schema.ts"
+
       - name: Typecheck
         working-directory: frontend
         run: npx tsc -b
