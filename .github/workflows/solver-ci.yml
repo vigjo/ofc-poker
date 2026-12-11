@@ -22,7 +22,7 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: solver/web/package-lock.json
-      - run: ./backend/mvnw -B -f solver/pom.xml -Pwasm package
+      - run: mvn -B -f solver/pom.xml -Pwasm package
       - working-directory: solver/web
         run: |
           npm ci

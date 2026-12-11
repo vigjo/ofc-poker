@@ -95,9 +95,9 @@ npm run e2e
   image. The frontend ships as static assets to S3/CloudFront rather than as
   a container - see [`docs/adr/0001-rewrite-stack.md`](docs/adr/0001-rewrite-stack.md).
 - `.github/workflows/backend-ci.yml` and `.github/workflows/frontend-ci.yml`
-  run on every pull request: tests, lint/typecheck, the production build,
-  a container image build + Trivy scan (backend), and a full Playwright
-  run against DynamoDB Local + the packaged backend (frontend).
+  run backend tests against DynamoDB Local and check frontend lint, types,
+  formatting, tests, and production build. Playwright runs against the
+  built Lightsail images, using temporary SQLite storage.
 - `.github/workflows/terraform-ci.yml` runs `fmt`/`validate`/`plan` for both
   Terraform environments on pull requests that touch `infra/`.
 - `.github/workflows/lightsail.yml` runs the backend, frontend, and solver
