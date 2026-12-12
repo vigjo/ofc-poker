@@ -51,6 +51,53 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/rooms/practice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create Practice */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["CreatePracticeRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SeatCredentials"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/rooms/{roomId}/join": {
     parameters: {
       query?: never;
@@ -272,6 +319,10 @@ export interface components {
      * @example Ah
      */
     Card: string;
+    CreatePracticeRequest: {
+      displayName: string;
+      solverFeedback?: boolean;
+    };
     CreateRoomRequest: {
       displayName: string;
     };
@@ -285,6 +336,9 @@ export interface components {
       requestId: string;
       placements: components["schemas"]["PlacementDto"][];
       discard?: components["schemas"]["Card"];
+      actingPlayerId?: string;
+      /** Format: int64 */
+      expectedVersion?: number;
     };
     PairwiseResult: {
       opponentId?: string;
@@ -296,6 +350,10 @@ export interface components {
       royaltyDifferential?: number;
       /** Format: int32 */
       total?: number;
+    };
+    Placement: {
+      card?: components["schemas"]["Card"];
+      row?: components["schemas"]["Row"];
     };
     PlacementDto: {
       card: components["schemas"]["Card"];
@@ -327,6 +385,16 @@ export interface components {
       pendingCards?: components["schemas"]["Card"][];
       isYou?: boolean;
     };
+    PracticeDecision: {
+      playerId?: string;
+      fantasyland?: boolean;
+      hero?: components["schemas"]["Rows"];
+      opponent?: components["schemas"]["Rows"];
+      draw?: components["schemas"]["Card"][];
+      discards?: components["schemas"]["Card"][];
+      placements?: components["schemas"]["Placement"][];
+      discard?: components["schemas"]["Card"];
+    };
     RoomStateView: {
       roomId?: string;
       inviteCode?: string;
@@ -341,11 +409,19 @@ export interface components {
       runningTotals?: {
         [key: string]: number;
       };
+      practice?: boolean;
+      solverFeedback?: boolean;
+      practiceReview?: components["schemas"]["PracticeDecision"][];
     };
     /** @enum {string} */
     RoomStatus: "WAITING" | "IN_PROGRESS" | "HAND_COMPLETE" | "ABANDONED";
     /** @enum {string} */
     Row: "TOP" | "MIDDLE" | "BOTTOM";
+    Rows: {
+      top?: components["schemas"]["Card"][];
+      middle?: components["schemas"]["Card"][];
+      bottom?: components["schemas"]["Card"][];
+    };
     SeatCredentials: {
       roomId?: string;
       inviteCode?: string;

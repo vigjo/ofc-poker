@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GameBoard } from "./GameBoard";
@@ -107,13 +107,7 @@ function fantasylandState(overrides?: Partial<RoomStateView>): RoomStateView {
 }
 
 async function placeAllInitialCards(user: ReturnType<typeof userEvent.setup>) {
-  for (const rank of [
-    "A of hearts",
-    "K of diamonds",
-    "Q of spades",
-    "J of clubs",
-    "2 of hearts",
-  ]) {
+  for (const rank of ["A of hearts", "K of diamonds", "Q of spades", "J of clubs", "2 of hearts"]) {
     await user.click(screen.getByRole("button", { name: rank }));
     const rows = screen.getAllByRole("button", { name: /Place selected card in .* row/i });
     await user.click(rows[0]!);
@@ -234,15 +228,21 @@ describe("GameBoard", () => {
 
     await user.keyboard("2");
     const hand = () => screen.getByLabelText("Your dealt cards");
-    expect(
-      within(hand()).getByRole("button", { name: "8 of diamonds" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(within(hand()).getByRole("button", { name: "8 of diamonds" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await user.keyboard("1");
     expect(screen.getByText(/8d → top/i)).toBeInTheDocument();
-    expect(
-      within(hand()).queryByRole("button", { name: "8 of diamonds" }),
-    ).not.toBeInTheDocument();
+    expect(within(hand()).queryByRole("button", { name: "8 of diamonds" })).not.toBeInTheDocument();
+  });
+
+  it("places a dragged card on a row without a prior selection", () => {
+    render(<GameBoard state={streetState()} seatToken="token" onStateUpdate={vi.fn()} />);
+    fireEvent.dragStart(screen.getByRole("button", { name: "9 of clubs" }));
+    fireEvent.drop(screen.getByRole("button", { name: "Place selected card in Top row" }));
+    expect(screen.getByText(/9c → top/i)).toBeInTheDocument();
   });
 
   it("undoes the last draft placement with Backspace", async () => {

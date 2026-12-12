@@ -32,7 +32,7 @@ export function Lobby({ state, seatToken, onStateUpdate }: LobbyProps) {
   }
 
   async function handleCopyInvite() {
-    const url = `${window.location.origin}/room/${state.roomId}?join=1`;
+    const url = `${window.location.origin}${import.meta.env.BASE_URL}room/${state.roomId}?join=1`;
     await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -40,20 +40,27 @@ export function Lobby({ state, seatToken, onStateUpdate }: LobbyProps) {
 
   return (
     <div className="lobby">
-      <h2>Waiting room</h2>
-      <p className="lobby__invite">
-        Invite code: <strong>{state.inviteCode}</strong>
-        <button type="button" onClick={handleCopyInvite} className="lobby__copy">
-          {copied ? "Copied!" : "Copy invite link"}
-        </button>
-      </p>
+      <h2>{state.practice ? "Practice lobby" : "Waiting room"}</h2>
+      {state.practice ? (
+        <p>
+          Both seats are yours. Solver feedback is {state.solverFeedback ? "on" : "off"} for this
+          room.
+        </p>
+      ) : (
+        <p className="lobby__invite">
+          Invite code: <strong>{state.inviteCode}</strong>
+          <button type="button" onClick={handleCopyInvite} className="lobby__copy">
+            {copied ? "Copied!" : "Copy invite link"}
+          </button>
+        </p>
+      )}
 
       <ul className="lobby__players">
         {players.map((player) => (
           <li key={player.playerId} className="lobby__player">
             <span>{player.displayName}</span>
-            {player.host && <span className="lobby__tag">Host</span>}
-            {player.isYou && <span className="lobby__tag">You</span>}
+            {!state.practice && player.host && <span className="lobby__tag">Host</span>}
+            {(state.practice || player.isYou) && <span className="lobby__tag">You</span>}
           </li>
         ))}
         {players.length < 2 && (

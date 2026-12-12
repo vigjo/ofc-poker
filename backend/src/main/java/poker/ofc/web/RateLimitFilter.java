@@ -17,8 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A small fixed-window rate limiter guarding the only two endpoints an
- * anonymous caller can hit without a seat token: creating and joining rooms.
+ * A small fixed-window rate limiter guarding anonymous room creation and joining.
  * It is intentionally simple (per-process, in-memory) rather than a
  * distributed limiter, which matches the single-task launch runtime
  * described in docs/adr/0004-single-task-launch-runtime.md; revisit if a
@@ -41,6 +40,9 @@ public class RateLimitFilter implements ContainerRequestFilter {
     @ConfigProperty(name = "ofc.rate-limit.max-requests-per-window", defaultValue = "20")
     int maxRequestsPerWindow;
 
+    @ConfigProperty(name = "ofc.rate-limit.trust-proxy", defaultValue = "false")
+    boolean trustProxy;
+
     @Context
     HttpServerRequest vertxRequest;
 
@@ -48,7 +50,7 @@ public class RateLimitFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext requestContext) {
         String path = requestContext.getUriInfo().getPath();
         boolean guarded = requestContext.getMethod().equals("POST")
-                && (path.equals("api/rooms") || path.matches("api/rooms/[^/]+/join"));
+                && (path.equals("api/rooms") || path.equals("api/rooms/practice") || path.matches("api/rooms/[^/]+/join"));
         if (!guarded) {
             return;
         }
@@ -75,6 +77,10 @@ public class RateLimitFilter implements ContainerRequestFilter {
     }
 
     private String clientKey() {
+        if (trustProxy && vertxRequest != null) {
+            String address = vertxRequest.getHeader("X-Real-IP");
+            if (address != null && !address.isBlank()) return address;
+        }
         return vertxRequest != null ? vertxRequest.remoteAddress().host() : "unknown";
     }
 }
