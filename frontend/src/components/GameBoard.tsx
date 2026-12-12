@@ -152,9 +152,10 @@ export function GameBoard({ state, seatToken, onStateUpdate, onStaleTurn }: Game
     setSubmitting(true);
     setError(null);
     try {
-      const practice = state.practice && state.currentActor && state.version !== undefined
-        ? { actingPlayerId: state.currentActor, expectedVersion: state.version }
-        : undefined;
+      const practice =
+        state.practice && state.currentActor && state.version !== undefined
+          ? { actingPlayerId: state.currentActor, expectedVersion: state.version }
+          : undefined;
       const move = [state.roomId!, seatToken, draftPlacements, discard] as const;
       const updated = await (practice ? api.applyMove(...move, practice) : api.applyMove(...move));
       onStateUpdate(updated);
@@ -272,7 +273,15 @@ export function GameBoard({ state, seatToken, onStateUpdate, onStaleTurn }: Game
             size="lg"
             draftByRow={canAct ? draftByRow : undefined}
             onRowClick={canAct ? handleRowClick : undefined}
-            onCardDrop={canAct ? (row) => { const card = draggedCard.current; draggedCard.current = null; if (card && unassigned.includes(card)) placeCardOnRow(card, row); } : undefined}
+            onCardDrop={
+              canAct
+                ? (row) => {
+                    const card = draggedCard.current;
+                    draggedCard.current = null;
+                    if (card && unassigned.includes(card)) placeCardOnRow(card, row);
+                  }
+                : undefined
+            }
             highlightRows={
               showRowHotkeys && me
                 ? ROWS.filter((row) => rowCapacityRemaining(row, me) > 0)
@@ -293,7 +302,9 @@ export function GameBoard({ state, seatToken, onStateUpdate, onStaleTurn }: Game
                     selected={selectedCard === card}
                     hotkeyBadge={hotkeyBadgeForIndex(index)}
                     onClick={() => setSelectedCard(selectedCard === card ? null : card)}
-                    onDragStart={() => { draggedCard.current = card; }}
+                    onDragStart={() => {
+                      draggedCard.current = card;
+                    }}
                   />
                 ))}
               </div>

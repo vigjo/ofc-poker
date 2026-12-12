@@ -55,10 +55,11 @@ export async function playTurnIfActive(page: Page): Promise<boolean> {
   }
 
   const [response] = await Promise.all([
-    page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/moves")),
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/moves")),
     page.locator(".game-board__confirm").click(),
   ]);
-  if (!response.ok()) throw new Error(`Move failed with HTTP ${response.status()}: ${await response.text()}`);
+  if (!response.ok())
+    throw new Error(`Move failed with HTTP ${response.status()}: ${await response.text()}`);
   return true;
 }
 

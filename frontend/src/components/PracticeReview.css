@@ -1,8 +1,11 @@
-.practice-review { display: grid; gap: 1rem; }
+.practice-review {
+  display: grid;
+  gap: 1rem;
+}
 .practice-review article {
   border: 1px solid currentColor;
-  border-radius: .6rem;
-  padding: .9rem;
+  border-radius: 0.6rem;
+  padding: 0.9rem;
   min-width: 0;
 }
 .practice-review__compare {
@@ -13,16 +16,25 @@
 .practice-move {
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem;
+  gap: 0.55rem;
   list-style: none;
   padding: 0;
 }
-.practice-move li, .practice-review__row, .practice-review__row > div {
+.practice-move li,
+.practice-review__row,
+.practice-review__row > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .35rem;
+  gap: 0.35rem;
 }
-.practice-review__row { margin-block: .25rem; }
-.practice-review__row > span { min-width: 3.2rem; text-transform: capitalize; }
-.practice-review button:not(.playing-card) { justify-self: start; }
+.practice-review__row {
+  margin-block: 0.25rem;
+}
+.practice-review__row > span {
+  min-width: 3.2rem;
+  text-transform: capitalize;
+}
+.practice-review button:not(.playing-card) {
+  justify-self: start;
+}

@@ -77,9 +77,26 @@ export function PlayerBoard({
               tabIndex={clickable ? 0 : undefined}
               aria-label={clickable ? `Place selected card in ${ROW_LABELS[row]} row` : undefined}
               onClick={clickable ? () => onRowClick?.(row) : undefined}
-              onDragOver={clickable && onCardDrop ? (event) => { event.preventDefault(); event.currentTarget.classList.add("player-board__row--drop"); } : undefined}
-              onDragLeave={(event) => event.currentTarget.classList.remove("player-board__row--drop")}
-              onDrop={clickable && onCardDrop ? (event) => { event.preventDefault(); event.currentTarget.classList.remove("player-board__row--drop"); onCardDrop(row); } : undefined}
+              onDragOver={
+                clickable && onCardDrop
+                  ? (event) => {
+                      event.preventDefault();
+                      event.currentTarget.classList.add("player-board__row--drop");
+                    }
+                  : undefined
+              }
+              onDragLeave={(event) =>
+                event.currentTarget.classList.remove("player-board__row--drop")
+              }
+              onDrop={
+                clickable && onCardDrop
+                  ? (event) => {
+                      event.preventDefault();
+                      event.currentTarget.classList.remove("player-board__row--drop");
+                      onCardDrop(row);
+                    }
+                  : undefined
+              }
               onKeyDown={
                 clickable
                   ? (event) => {

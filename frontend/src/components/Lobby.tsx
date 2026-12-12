@@ -42,13 +42,18 @@ export function Lobby({ state, seatToken, onStateUpdate }: LobbyProps) {
     <div className="lobby">
       <h2>{state.practice ? "Practice lobby" : "Waiting room"}</h2>
       {state.practice ? (
-        <p>Both seats are yours. Solver feedback is {state.solverFeedback ? "on" : "off"} for this room.</p>
-      ) : <p className="lobby__invite">
-        Invite code: <strong>{state.inviteCode}</strong>
-        <button type="button" onClick={handleCopyInvite} className="lobby__copy">
-          {copied ? "Copied!" : "Copy invite link"}
-        </button>
-      </p>}
+        <p>
+          Both seats are yours. Solver feedback is {state.solverFeedback ? "on" : "off"} for this
+          room.
+        </p>
+      ) : (
+        <p className="lobby__invite">
+          Invite code: <strong>{state.inviteCode}</strong>
+          <button type="button" onClick={handleCopyInvite} className="lobby__copy">
+            {copied ? "Copied!" : "Copy invite link"}
+          </button>
+        </p>
+      )}
 
       <ul className="lobby__players">
         {players.map((player) => (
