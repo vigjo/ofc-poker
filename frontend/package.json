@@ -13,8 +13,7 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "e2e": "playwright test",
-    "preview": "vite preview",
-    "generate:api": "curl -sf http://localhost:8080/openapi -o openapi.yaml && openapi-typescript openapi.yaml -o src/api/schema.ts"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.3.0",
@@ -33,10 +32,9 @@
     "@vitejs/plugin-react": "^6.1.1",
     "@vitest/ui": "^5.1.2",
     "jsdom": "^30.1.0",
-    "openapi-typescript": "^7.13.0",
     "oxlint": "^1.83.0",
     "prettier": "^3.9.8",
-    "typescript": "~6.0.2",
+    "typescript": "~7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }

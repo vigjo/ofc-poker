@@ -31,9 +31,7 @@ flowchart LR
 - **`backend/`** - Quarkus (Java 25 / Amazon Corretto) REST + WebSocket API.
   The rules engine (`poker.ofc.domain`) has no dependency on transport or
   storage and is exhaustively unit tested on its own.
-- **`frontend/`** - React + TypeScript + Vite SPA. API types are generated
-  from the backend's OpenAPI contract (`npm run generate:api`), never
-  hand-duplicated.
+- **`frontend/`** - React + TypeScript + Vite SPA. API types are maintained in `frontend/src/api/schema.ts`.
 - **`infra/`** - Terraform for staging/production AWS environments.
 - **`docs/`** - Rules interpretation, architecture decision records, and
   operational runbooks.
@@ -59,13 +57,7 @@ npm install
 npm run dev
 ```
 
-Whenever the backend's API contract changes, regenerate the frontend's
-types (requires the backend running locally):
-
-```bash
-cd frontend
-npm run generate:api
-```
+When the backend API changes, update `frontend/openapi.yaml` and `frontend/src/api/schema.ts` together. Automated generation is tracked in issue #43.
 
 ## Testing
 
