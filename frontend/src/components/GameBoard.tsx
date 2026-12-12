@@ -10,6 +10,7 @@ interface GameBoardProps {
   state: RoomStateView;
   seatToken: string;
   onStateUpdate: (state: RoomStateView) => void;
+  onStaleTurn?: () => Promise<void>;
 }
 
 interface MoveRequirements {
@@ -48,9 +49,10 @@ function hotkeyBadgeForIndex(index: number): string | undefined {
   return undefined;
 }
 
-export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
+export function GameBoard({ state, seatToken, onStateUpdate, onStaleTurn }: GameBoardProps) {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [draftPlacements, setDraftPlacements] = useState<PlacementDto[]>([]);
+  const draggedCard = useRef<Card | null>(null);
   const [draftDiscard, setDraftDiscard] = useState<Card | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,10 +152,20 @@ export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
     setSubmitting(true);
     setError(null);
     try {
-      const updated = await api.applyMove(state.roomId!, seatToken, draftPlacements, discard);
+      const practice =
+        state.practice && state.currentActor && state.version !== undefined
+          ? { actingPlayerId: state.currentActor, expectedVersion: state.version }
+          : undefined;
+      const move = [state.roomId!, seatToken, draftPlacements, discard] as const;
+      const updated = await (practice ? api.applyMove(...move, practice) : api.applyMove(...move));
       onStateUpdate(updated);
       resetDraft();
     } catch (err) {
+      if (onStaleTurn && err instanceof ApiError && err.code === "VERSION_CONFLICT") {
+        resetDraft();
+        await onStaleTurn();
+        return;
+      }
       setError(
         err instanceof ApiError ? err.message : "Could not submit your move. Please try again.",
       );
@@ -261,6 +273,15 @@ export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
             size="lg"
             draftByRow={canAct ? draftByRow : undefined}
             onRowClick={canAct ? handleRowClick : undefined}
+            onCardDrop={
+              canAct
+                ? (row) => {
+                    const card = draggedCard.current;
+                    draggedCard.current = null;
+                    if (card && unassigned.includes(card)) placeCardOnRow(card, row);
+                  }
+                : undefined
+            }
             highlightRows={
               showRowHotkeys && me
                 ? ROWS.filter((row) => rowCapacityRemaining(row, me) > 0)
@@ -281,6 +302,9 @@ export function GameBoard({ state, seatToken, onStateUpdate }: GameBoardProps) {
                     selected={selectedCard === card}
                     hotkeyBadge={hotkeyBadgeForIndex(index)}
                     onClick={() => setSelectedCard(selectedCard === card ? null : card)}
+                    onDragStart={() => {
+                      draggedCard.current = card;
+                    }}
                   />
                 ))}
               </div>

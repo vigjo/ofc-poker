@@ -2,9 +2,11 @@ package poker.ofc.domain.game;
 
 import poker.ofc.domain.card.Card;
 import poker.ofc.domain.card.Deck;
+import poker.ofc.domain.board.Row;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -159,12 +161,14 @@ public final class PineappleHand {
 
     private void commitPlacements(PlayerBoard board, List<Placement> placements, Card discard) {
         List<Card> pending = new ArrayList<>(board.pendingCards());
-        List<Card> used = new ArrayList<>();
+        Map<Row, Integer> counts = new EnumMap<>(Row.class);
         for (Placement placement : placements) {
             if (!pending.remove(placement.card())) {
                 throw new IllegalMoveException(board.playerId() + " was not dealt " + placement.card());
             }
-            used.add(placement.card());
+            if (counts.merge(placement.row(), 1, Integer::sum) > board.board().remainingCapacity(placement.row())) {
+                throw new IllegalMoveException("Row " + placement.row() + " is already full");
+            }
         }
         if (discard != null) {
             if (!pending.remove(discard)) {
@@ -175,9 +179,6 @@ public final class PineappleHand {
             throw new IllegalMoveException(board.playerId() + " must place or discard every dealt card");
         }
         for (Placement placement : placements) {
-            if (board.board().remainingCapacity(placement.row()) <= 0) {
-                throw new IllegalMoveException("Row " + placement.row() + " is already full");
-            }
             board.board().place(placement.row(), placement.card());
         }
         board.clearPending();

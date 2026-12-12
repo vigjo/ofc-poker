@@ -14,15 +14,25 @@ import java.util.List;
 public class RoomViewMapper {
 
     public RoomStateView viewFor(Room room, String viewerPlayerId) {
+        synchronized (room) {
+            return buildView(room, viewerPlayerId);
+        }
+    }
+
+    private RoomStateView buildView(Room room, String viewerPlayerId) {
+        room.requirePracticeOwner(viewerPlayerId);
+        String currentActor = room.isPractice() ? room.practiceActor()
+                : room.currentHand() != null ? room.currentHand().currentActor() : null;
+        String renderedSeat = room.isPractice() && currentActor != null ? currentActor : viewerPlayerId;
         List<PlayerView> players = room.seats().stream()
-                .map(seat -> toPlayerView(room, seat, viewerPlayerId))
+                .map(seat -> toPlayerView(room, seat, renderedSeat))
                 .toList();
 
-        String currentActor = room.currentHand() != null ? room.currentHand().currentActor() : null;
         var street = room.currentHand() != null ? room.currentHand().street() : null;
 
         return new RoomStateView(room.roomId(), room.inviteCode(), room.version(), room.status(), viewerPlayerId,
-                currentActor, street, players, room.lastHandResult(), room.runningTotals());
+                currentActor, street, players, room.lastHandResult(), room.runningTotals(), room.isPractice(),
+                room.solverFeedback(), room.isPractice() ? room.practiceReview() : null);
     }
 
     private PlayerView toPlayerView(Room room, Seat seat, String viewerPlayerId) {
@@ -37,13 +47,13 @@ public class RoomViewMapper {
         if (room.currentHand() != null) {
             try {
                 PlayerBoard board = room.currentHand().boardOf(seat.playerId());
-                top = board.board().cards(Row.TOP);
-                middle = board.board().cards(Row.MIDDLE);
-                bottom = board.board().cards(Row.BOTTOM);
+                top = List.copyOf(board.board().cards(Row.TOP));
+                middle = List.copyOf(board.board().cards(Row.MIDDLE));
+                bottom = List.copyOf(board.board().cards(Row.BOTTOM));
                 pendingCount = board.pendingCards().size();
                 fantasyland = board.isFantasyland();
                 if (isYou) {
-                    pendingCards = board.pendingCards();
+                    pendingCards = List.copyOf(board.pendingCards());
                 }
             } catch (IllegalArgumentException notInThisHand) {
                 // Player joined after the current hand started; nothing to show yet.

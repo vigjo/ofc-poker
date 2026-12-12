@@ -3,11 +3,22 @@ openapi: 3.1.0
 components:
   schemas:
     Card:
+      pattern: "^[2-9TJQKA][cdhs]$"
+      description: "Two-character card code: rank (2-9,T,J,Q,K,A) + suit (c,d,h,s)"
       type: string
       examples:
         - Ah
-      pattern: "^[2-9TJQKA][cdhs]$"
-      description: "Two-character card code: rank (2-9,T,J,Q,K,A) + suit (c,d,h,s)"
+    CreatePracticeRequest:
+      type: object
+      required:
+        - displayName
+      properties:
+        displayName:
+          type: string
+          pattern: \S
+          maxLength: 24
+        solverFeedback:
+          type: boolean
     CreateRoomRequest:
       type: object
       required:
@@ -15,8 +26,8 @@ components:
       properties:
         displayName:
           type: string
-          maxLength: 24
           pattern: \S
+          maxLength: 24
     HandResult:
       type: object
       properties:
@@ -31,8 +42,8 @@ components:
       properties:
         displayName:
           type: string
-          maxLength: 24
           pattern: \S
+          maxLength: 24
     MoveRequest:
       type: object
       required:
@@ -44,12 +55,17 @@ components:
           pattern: \S
         placements:
           type: array
-          maxItems: 13
-          minItems: 1
           items:
             $ref: "#/components/schemas/PlacementDto"
+          minItems: 1
+          maxItems: 13
         discard:
           $ref: "#/components/schemas/Card"
+        actingPlayerId:
+          type: string
+        expectedVersion:
+          type: integer
+          format: int64
     PairwiseResult:
       type: object
       properties:
@@ -67,6 +83,13 @@ components:
         total:
           type: integer
           format: int32
+    Placement:
+      type: object
+      properties:
+        card:
+          $ref: "#/components/schemas/Card"
+        row:
+          $ref: "#/components/schemas/Row"
     PlacementDto:
       type: object
       required:
@@ -133,6 +156,31 @@ components:
             $ref: "#/components/schemas/Card"
         isYou:
           type: boolean
+    PracticeDecision:
+      type: object
+      properties:
+        playerId:
+          type: string
+        fantasyland:
+          type: boolean
+        hero:
+          $ref: "#/components/schemas/Rows"
+        opponent:
+          $ref: "#/components/schemas/Rows"
+        draw:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        discards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        placements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Placement"
+        discard:
+          $ref: "#/components/schemas/Card"
     RoomStateView:
       type: object
       properties:
@@ -162,6 +210,14 @@ components:
           additionalProperties:
             type: integer
             format: int32
+        practice:
+          type: boolean
+        solverFeedback:
+          type: boolean
+        practiceReview:
+          type: array
+          items:
+            $ref: "#/components/schemas/PracticeDecision"
     RoomStatus:
       type: string
       enum:
@@ -175,6 +231,21 @@ components:
         - TOP
         - MIDDLE
         - BOTTOM
+    Rows:
+      type: object
+      properties:
+        top:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        middle:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        bottom:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
     SeatCredentials:
       type: object
       properties:
@@ -222,6 +293,26 @@ paths:
         "400":
           description: Bad Request
       summary: Create Room
+      tags:
+        - Room Resource
+  /api/rooms/practice:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePracticeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeatCredentials"
+        "400":
+          description: Bad Request
+      summary: Create Practice
       tags:
         - Room Resource
   /api/rooms/{roomId}/join:
@@ -335,3 +426,8 @@ info:
   version: 1.0.0
   description: "Private, invite-only Pineapple Open Face Chinese poker rooms for 2-3\
     \ guest players."
+servers:
+  - url: http://localhost:8080
+    description: Auto generated value
+  - url: http://0.0.0.0:8080
+    description: Auto generated value
