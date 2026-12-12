@@ -23,8 +23,8 @@ jobs:
       COMPOSE_FILE: ${{ github.workspace }}/deploy/vps/ci.compose.yaml
       COMPOSE_PROJECT_NAME: ofc-lightsail-ci
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
