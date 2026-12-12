@@ -15,15 +15,27 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
-    <quarkus.platform.version>3.33.2.1</quarkus.platform.version>
+    <quarkus.platform.version>3.40.2</quarkus.platform.version>
     <quarkus.version>${quarkus.platform.version}</quarkus.version>
-    <awssdk.version>2.46.7</awssdk.version>
-    <surefire-plugin.version>3.5.4</surefire-plugin.version>
+    <httpcore5.version>5.4.3</httpcore5.version>
+    <awssdk.version>2.53.1</awssdk.version>
+    <surefire-plugin.version>3.5.6</surefire-plugin.version>
     <skipITs>true</skipITs>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <!-- Keep both HttpCore transports on a patched release ahead of the Quarkus BOM. -->
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5-h2</artifactId>
+        <version>${httpcore5.version}</version>
+      </dependency>
       <dependency>
         <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>${quarkus.platform.artifact-id}</artifactId>
@@ -139,7 +151,7 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
-      <version>3.27.6</version>
+      <version>3.27.7</version>
       <scope>test</scope>
     </dependency>
     <dependency>
