@@ -2,6 +2,7 @@ package poker.ofc.room.persistence;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.enterprise.inject.Instance;
@@ -38,6 +39,7 @@ import static poker.ofc.room.RoomErrorCode.VERSION_CONFLICT;
  * exactly one writer per version, per the plan's "one accepted move per game
  * version" requirement.
  */
+@Startup // Initialize the local rooms table before readiness probes inspect it.
 @ApplicationScoped
 public class RoomRepository {
 
