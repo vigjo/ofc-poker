@@ -43,8 +43,8 @@ public class GameSocket {
     public void onOpen() {
         String roomId = connection.pathParam("roomId");
         GuestPrincipal principal = authenticate(roomId);
-        connection.userData().put(PLAYER_ID, principal.playerId());
         roomService.markConnected(roomId, principal.playerId());
+        connection.userData().put(PLAYER_ID, principal.playerId());
         broadcaster.broadcastState(roomId);
     }
 

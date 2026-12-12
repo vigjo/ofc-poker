@@ -18,5 +18,5 @@ import java.util.Set;
 public record RoomSnapshot(String roomId, String inviteCode, long version, RoomStatus status,
                             List<SeatSnapshot> seats, HandSnapshot hand, HandResult lastHandResult,
                             Set<String> fantasylandNextHand, Map<String, Integer> runningTotals,
-                            Instant createdAt, Instant lastActivityAt) {
+                            Instant createdAt, Instant lastActivityAt, PracticeSnapshot practice) {
 }

@@ -6,12 +6,17 @@ import poker.ofc.domain.game.PineappleHand;
 import poker.ofc.domain.game.PlayerResult;
 import poker.ofc.domain.game.ScoringEngine;
 import poker.ofc.domain.game.TurnMove;
+import poker.ofc.domain.game.Street;
+import poker.ofc.domain.card.Card;
+import poker.ofc.room.api.PracticeDecision;
+import poker.ofc.room.persistence.PracticeSnapshot;
 
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +40,8 @@ public final class Room {
     private final Map<String, Integer> runningTotals = new ConcurrentHashMap<>();
     private final Map<String, String> lastRequestIdByPlayer = new ConcurrentHashMap<>();
     private final Deque<RoomEvent> recentEvents = new ArrayDeque<>();
+    private final Map<String, List<Card>> practiceDiscards = new HashMap<>();
+    private final List<PracticeDecision> practiceDecisions = new ArrayList<>(2);
     private final Instant createdAt;
 
     private RoomStatus status = RoomStatus.WAITING;
@@ -43,6 +50,8 @@ public final class Room {
     private Set<String> fantasylandNextHand = Set.of();
     private long version = 0;
     private Instant lastActivityAt;
+    private boolean practice;
+    private boolean solverFeedback;
 
     private Room(String roomId, String inviteCode, Instant createdAt) {
         this.roomId = roomId;
@@ -62,7 +71,18 @@ public final class Room {
         return room;
     }
 
+    public static Room createPractice(String roomId, String hostId, String name, String secondId, boolean feedback) {
+        Room room = create(roomId, null, hostId, name);
+        room.join(secondId, "Seat 2");
+        room.practice = true;
+        room.solverFeedback = feedback;
+        return room;
+    }
+
     public synchronized Seat join(String playerId, String displayName) {
+        if (practice) {
+            throw new RoomException(RoomErrorCode.ROOM_NOT_FOUND, "This practice room does not accept joins");
+        }
         if (status != RoomStatus.WAITING) {
             throw new RoomException(RoomErrorCode.ALREADY_STARTED, "Room " + roomId + " has already started");
         }
@@ -106,6 +126,68 @@ public final class Room {
         List<String> seatOrder = seats.stream().map(Seat::playerId).toList();
         currentHand = PineappleHand.deal(seatOrder, fantasylandNextHand, new SecureRandom());
         lastHandResult = null;
+        if (practice) {
+            practiceDiscards.clear();
+            practiceDecisions.clear();
+            lastRequestIdByPlayer.clear();
+        }
+    }
+
+    synchronized boolean applyPracticeMove(String requesterId, String requestId, Long expectedVersion, TurnMove move) {
+        requireHost(requesterId);
+        requireSeated(move.playerId());
+        if (requestId.equals(lastRequestIdByPlayer.get(move.playerId()))) return false;
+        if (expectedVersion == null || expectedVersion != version || !move.playerId().equals(practiceActor())) {
+            throw new RoomException(RoomErrorCode.VERSION_CONFLICT, "The practice turn changed. Reload the current turn.");
+        }
+        PracticeDecision decision = solverFeedback ? capturePracticeDecision(move) : null;
+        boolean applied = applyMove(move.playerId(), requestId, move);
+        if (decision != null) practiceDecisions.add(decision);
+        if (solverFeedback && move.discard() != null && decision == null) {
+            practiceDiscards.computeIfAbsent(move.playerId(), ignored -> new ArrayList<>()).add(move.discard());
+        }
+        return applied;
+    }
+
+    private PracticeDecision capturePracticeDecision(TurnMove move) {
+        var player = currentHand.boardOf(move.playerId());
+        if (!player.isFantasyland() && currentHand.street() != Street.STREET_4) return null;
+        String opponent = seats.stream().map(Seat::playerId).filter(id -> !id.equals(move.playerId()))
+                .findFirst().orElseThrow();
+        return new PracticeDecision(move.playerId(), player.isFantasyland(),
+                PracticeDecision.Rows.copyOf(player.board()),
+                PracticeDecision.Rows.copyOf(currentHand.boardOf(opponent).board()),
+                List.copyOf(player.pendingCards()), List.copyOf(practiceDiscards.getOrDefault(move.playerId(), List.of())),
+                List.copyOf(move.placements()), move.discard());
+    }
+
+    public synchronized boolean isPractice() { return practice; }
+
+    synchronized boolean solverFeedback() { return solverFeedback; }
+
+    synchronized String practiceActor() {
+        if (status != RoomStatus.IN_PROGRESS) return null;
+        for (Seat seat : seats) {
+            var board = currentHand.boardOf(seat.playerId());
+            if (board.isFantasyland() && !board.pendingCards().isEmpty()) return seat.playerId();
+        }
+        return currentHand.currentActor();
+    }
+
+    synchronized void requirePracticeOwner(String playerId) {
+        if (practice) requireHost(playerId);
+    }
+
+    synchronized List<PracticeDecision> practiceReview() {
+        return status == RoomStatus.HAND_COMPLETE ? List.copyOf(practiceDecisions) : List.of();
+    }
+
+    synchronized PracticeSnapshot practiceSnapshot() {
+        if (!practice) return null;
+        Map<String, List<Card>> discards = new HashMap<>();
+        practiceDiscards.forEach((id, cards) -> discards.put(id, List.copyOf(cards)));
+        return new PracticeSnapshot(solverFeedback, discards, List.copyOf(practiceDecisions),
+                Map.copyOf(lastRequestIdByPlayer));
     }
 
     /**
@@ -255,7 +337,8 @@ public final class Room {
     /** Restores a room's in-memory representation directly from persisted fields. */
     static Room restore(String roomId, String inviteCode, List<Seat> seats, RoomStatus status,
                          PineappleHand currentHand, HandResult lastHandResult, Set<String> fantasylandNextHand,
-                         Map<String, Integer> runningTotals, long version, Instant createdAt, Instant lastActivityAt) {
+                         Map<String, Integer> runningTotals, long version, Instant createdAt, Instant lastActivityAt,
+                         PracticeSnapshot practice) {
         Room room = new Room(roomId, inviteCode, createdAt);
         room.seats.addAll(seats);
         room.status = status;
@@ -265,6 +348,13 @@ public final class Room {
         room.runningTotals.putAll(runningTotals);
         room.version = version;
         room.lastActivityAt = lastActivityAt;
+        if (practice != null) {
+            room.practice = true;
+            room.solverFeedback = practice.solverFeedback();
+            practice.discards().forEach((id, cards) -> room.practiceDiscards.put(id, new ArrayList<>(cards)));
+            room.practiceDecisions.addAll(practice.decisions());
+            room.lastRequestIdByPlayer.putAll(practice.lastRequests());
+        }
         return room;
     }
 }

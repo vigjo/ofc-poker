@@ -1,0 +1,31 @@
+services:
+  backend:
+    image: ofc-backend:local
+    restart: unless-stopped
+    environment:
+      OFC_STORAGE: sqlite
+      OFC_SQLITE_PATH: /data/rooms.db
+      OFC_JWT_PRIVATE_KEY_PATH: /keys/privateKey.pem
+      OFC_JWT_PUBLIC_KEY_PATH: /keys/publicKey.pem
+      OFC_RATE_LIMIT_TRUST_PROXY: "true"
+      JAVA_OPTS: -XX:MaxRAMPercentage=50 -Xmx256m
+    volumes:
+      - ./data:/data
+      - ./keys:/keys:ro
+  web:
+    image: ofc-web:local
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      OFC_DOMAIN: ${OFC_DOMAIN:?Set OFC_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

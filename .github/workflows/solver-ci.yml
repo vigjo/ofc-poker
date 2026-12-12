@@ -1,0 +1,50 @@
+name: OFC Study CI
+
+on:
+  pull_request:
+    paths:
+      - "solver/**"
+      - "backend/src/main/java/poker/ofc/domain/**"
+      - "backend/.mvn/**"
+      - "backend/mvnw"
+      - "deploy/vps/Dockerfile.web"
+      - "deploy/vps/Caddyfile"
+      - ".github/workflows/solver-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "solver/**"
+      - "backend/src/main/java/poker/ofc/domain/**"
+      - "backend/.mvn/**"
+      - "backend/mvnw"
+      - "deploy/vps/Dockerfile.web"
+      - "deploy/vps/Caddyfile"
+      - ".github/workflows/solver-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: solver/pom.xml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: solver/web/package-lock.json
+      - run: ./backend/mvnw -B -f solver/pom.xml -Pwasm package
+      - working-directory: solver/web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium webkit
+          npm run test:browser
+      - run: docker build -f deploy/vps/Dockerfile.web --build-arg OFC_STUDY_ENABLED=true -t ofc-web:ci .

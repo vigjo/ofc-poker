@@ -42,7 +42,8 @@ public final class RoomSnapshots {
         }
 
         return new RoomSnapshot(room.roomId(), room.inviteCode(), room.version(), room.status(), seats, handSnapshot,
-                room.lastHandResult(), room.fantasylandNextHand(), room.runningTotals(), room.createdAt(), room.lastActivityAt());
+                room.lastHandResult(), room.fantasylandNextHand(), room.runningTotals(), room.createdAt(),
+                room.lastActivityAt(), room.practiceSnapshot());
     }
 
     public static Room fromSnapshot(RoomSnapshot snapshot) {
@@ -70,6 +71,6 @@ public final class RoomSnapshots {
 
         return Room.restore(snapshot.roomId(), snapshot.inviteCode(), seats, snapshot.status(), hand,
                 snapshot.lastHandResult(), snapshot.fantasylandNextHand(), snapshot.runningTotals(), snapshot.version(),
-                snapshot.createdAt(), snapshot.lastActivityAt());
+                snapshot.createdAt(), snapshot.lastActivityAt(), snapshot.practice());
     }
 }

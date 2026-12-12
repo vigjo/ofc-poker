@@ -8,6 +8,10 @@ See [`docs/rules.md`](docs/rules.md) for the exact rules/scoring variant
 implemented, and [`docs/adr/`](docs/adr) for the architecture decisions
 behind the stack.
 
+For a smaller single-server installation using SQLite instead of DynamoDB,
+see the [Lightsail deployment runbook](docs/runbooks/lightsail-sqlite.md).
+The AWS infrastructure described below remains available separately.
+
 ## Architecture
 
 ```mermaid
