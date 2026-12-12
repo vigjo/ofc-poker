@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import poker.ofc.room.persistence.RoomRepository;
 
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -31,16 +30,9 @@ public class RoomRegistry {
     }
 
     public Room get(String roomId) {
-        Room cached = activeRooms.get(roomId);
-        if (cached != null) {
-            return cached;
-        }
-        Optional<Room> hydrated = repository.load(roomId).map(RoomSnapshots::fromSnapshot);
-        if (hydrated.isEmpty()) {
-            throw new RoomException(RoomErrorCode.ROOM_NOT_FOUND, "No room found with id " + roomId);
-        }
-        Room room = activeRooms.computeIfAbsent(roomId, id -> hydrated.get());
-        return room;
+        return activeRooms.computeIfAbsent(roomId, id -> repository.load(id)
+                .map(RoomSnapshots::fromSnapshot)
+                .orElseThrow(() -> new RoomException(RoomErrorCode.ROOM_NOT_FOUND, "No room found with id " + id)));
     }
 
     public void remove(String roomId) {
