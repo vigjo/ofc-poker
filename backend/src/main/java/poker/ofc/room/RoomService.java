@@ -14,6 +14,8 @@ import poker.ofc.room.ws.RoomBroadcaster;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * Application-facing entry point for everything room related. Every
@@ -46,8 +48,8 @@ public class RoomService {
         String roomId = RoomIdGenerator.generate();
         String playerId = UUID.randomUUID().toString();
         Room room = Room.create(roomId, roomId, playerId, hostDisplayName);
-        registry.register(room);
         persist(room, 0);
+        registry.register(room);
         String token = tokenService.issue(roomId, playerId, hostDisplayName);
         return new SeatCredentials(roomId, room.inviteCode(), playerId, hostDisplayName, token);
     }
@@ -62,108 +64,91 @@ public class RoomService {
     }
 
     public SeatCredentials joinRoom(String roomId, String displayName) {
-        Room room = registry.get(roomId);
-        long before = room.version();
         String playerId = UUID.randomUUID().toString();
-        room.join(playerId, displayName);
-        persist(room, before);
+        String inviteCode = withCurrentRoom(roomId, room -> {
+            long before = room.version();
+            room.join(playerId, displayName);
+            persist(room, before);
+            return room.inviteCode();
+        });
         broadcaster.broadcastState(roomId);
         String token = tokenService.issue(roomId, playerId, displayName);
-        return new SeatCredentials(roomId, room.inviteCode(), playerId, displayName, token);
+        return new SeatCredentials(roomId, inviteCode, playerId, displayName, token);
     }
 
     public RoomStateView startGame(String roomId, String requesterId) {
-        Room room = registry.get(roomId);
-        if (room.isPractice()) {
-            synchronized (room) {
-                requireCurrentPractice(room);
-                long before = room.version();
-                room.start(requesterId);
-                savePractice(room, before);
-                return viewMapper.viewFor(room, requesterId);
-            }
-        }
-        long before = room.version();
-        room.start(requesterId);
-        persist(room, before);
-        broadcaster.broadcastState(roomId);
-        return viewMapper.viewFor(room, requesterId);
+        return advanceHand(roomId, requesterId, Room::start);
     }
 
     public RoomStateView startNextHand(String roomId, String requesterId) {
-        Room room = registry.get(roomId);
-        if (room.isPractice()) {
-            synchronized (room) {
-                requireCurrentPractice(room);
-                long before = room.version();
-                room.startNextHand(requesterId);
-                savePractice(room, before);
-                return viewMapper.viewFor(room, requesterId);
-            }
+        return advanceHand(roomId, requesterId, Room::startNextHand);
+    }
+
+    private RoomStateView advanceHand(String roomId, String requesterId,
+                                      BiConsumer<Room, String> advance) {
+        RoomStateView view = withCurrentRoom(roomId, room -> {
+            long before = room.version();
+            advance.accept(room, requesterId);
+            persist(room, before);
+            return viewMapper.viewFor(room, requesterId);
+        });
+        if (!view.practice()) {
+            broadcaster.broadcastState(roomId);
         }
-        long before = room.version();
-        room.startNextHand(requesterId);
-        persist(room, before);
-        broadcaster.broadcastState(roomId);
-        return viewMapper.viewFor(room, requesterId);
+        return view;
     }
 
     public RoomStateView applyMove(String roomId, String playerId, String requestId, List<PlacementDto> placementDtos,
                                     Card discard, String actingId, Long expectedVersion) {
-        Room room = registry.get(roomId);
         List<Placement> placements = placementDtos.stream().map(p -> new Placement(p.card(), p.row())).toList();
-        if (room.isPractice()) {
-            synchronized (room) {
-                requireCurrentPractice(room);
-                long before = room.version();
-                if (room.applyPracticeMove(playerId, requestId, expectedVersion, new TurnMove(actingId, placements, discard))) {
-                    savePractice(room, before);
-                }
-                return viewMapper.viewFor(room, playerId);
+        MoveResult result = withCurrentRoom(roomId, room -> {
+            long before = room.version();
+            boolean practice = room.isPractice();
+            if (!practice && (actingId != null || expectedVersion != null)) {
+                throw new RoomException(RoomErrorCode.ILLEGAL_MOVE, "Practice move fields are only accepted in practice rooms");
             }
-        }
-        if (actingId != null || expectedVersion != null) {
-            throw new RoomException(RoomErrorCode.ILLEGAL_MOVE, "Practice move fields are only accepted in practice rooms");
-        }
-        long before = room.version();
-        TurnMove move = new TurnMove(playerId, placements, discard);
-        boolean applied = room.applyMove(playerId, requestId, move);
-        if (applied) {
-            persist(room, before);
+            boolean applied = practice
+                    ? room.applyPracticeMove(playerId, requestId, expectedVersion, new TurnMove(actingId, placements, discard))
+                    : room.applyMove(playerId, requestId, new TurnMove(playerId, placements, discard));
+            if (applied) {
+                persist(room, before);
+            }
+            return new MoveResult(viewMapper.viewFor(room, playerId), applied && !practice);
+        });
+        if (result.broadcast()) {
             broadcaster.broadcastState(roomId);
         }
-        return viewMapper.viewFor(room, playerId);
+        return result.view();
     }
 
+    private record MoveResult(RoomStateView view, boolean broadcast) {}
+
     public RoomStateView getState(String roomId, String playerId) {
-        Room room = registry.get(roomId);
-        if (room.isPractice()) {
-            synchronized (room) {
-                requireCurrentPractice(room);
-                return viewMapper.viewFor(room, playerId);
-            }
-        }
-        return viewMapper.viewFor(room, playerId);
+        return withCurrentRoom(roomId, room -> viewMapper.viewFor(room, playerId));
     }
 
     public void markConnected(String roomId, String playerId) {
-        Room room = registry.get(roomId);
-        if (room.isPractice()) {
-            throw new RoomException(RoomErrorCode.INVALID_TOKEN, "Practice rooms use HTTP for turns");
-        }
-        long before = room.version();
-        room.markReconnected(playerId);
-        persist(room, before);
+        withCurrentRoom(roomId, room -> {
+            if (room.isPractice()) {
+                throw new RoomException(RoomErrorCode.INVALID_TOKEN, "Practice rooms use HTTP for turns");
+            }
+            long before = room.version();
+            room.markReconnected(playerId);
+            persist(room, before);
+            return null;
+        });
     }
 
     public void markDisconnected(String roomId, String playerId) {
-        Room room = registry.get(roomId);
-        long before = room.version();
-        room.markDisconnected(playerId);
-        persist(room, before);
-        if (room.allDisconnected()) {
-            registry.remove(roomId);
-        }
+        withCurrentRoom(roomId, room -> {
+            long before = room.version();
+            room.markDisconnected(playerId);
+            persist(room, before);
+            if (room.allDisconnected()) {
+                registry.remove(room);
+            }
+            return null;
+        });
     }
 
     public List<RoomEvent> eventsSince(String roomId, long sinceVersion) {
@@ -171,21 +156,23 @@ public class RoomService {
     }
 
     private void persist(Room room, long expectedPreviousVersion) {
-        repository.save(RoomSnapshots.toSnapshot(room), expectedPreviousVersion);
-    }
-
-    private void savePractice(Room room, long before) {
         try {
-            persist(room, before);
+            repository.save(RoomSnapshots.toSnapshot(room), expectedPreviousVersion);
         } catch (RuntimeException failure) {
             registry.remove(room);
             throw failure;
         }
     }
 
-    private void requireCurrentPractice(Room room) {
-        if (!registry.isCurrent(room)) {
-            throw new RoomException(RoomErrorCode.VERSION_CONFLICT, "The practice room changed. Reload the current turn.");
+    private <T> T withCurrentRoom(String roomId, Function<Room, T> action) {
+        // Commit presence and game changes in the same order as their in-memory versions.
+        while (true) {
+            Room room = registry.get(roomId);
+            synchronized (room) {
+                if (registry.isCurrent(room)) {
+                    return action.apply(room);
+                }
+            }
         }
     }
 }

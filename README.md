@@ -8,11 +8,12 @@ See [`docs/rules.md`](docs/rules.md) for the exact rules/scoring variant
 implemented, and [`docs/adr/`](docs/adr) for the architecture decisions
 behind the stack.
 
-For a smaller single-server installation using SQLite instead of DynamoDB,
-see the [Lightsail deployment runbook](docs/runbooks/lightsail-sqlite.md).
-The AWS infrastructure described below remains available separately.
+Production runs at [games.joevig.com/ofc/](https://games.joevig.com/ofc/) on
+Lightsail. Caddy serves the frontend and the in-browser study solver, and
+proxies the game backend. The backend stores rooms in SQLite. See the
+[Lightsail runbook](docs/runbooks/lightsail-sqlite.md).
 
-## Architecture
+## Legacy ECS architecture
 
 ```mermaid
 flowchart LR
@@ -94,14 +95,14 @@ npm run e2e
   image. The frontend ships as static assets to S3/CloudFront rather than as
   a container - see [`docs/adr/0001-rewrite-stack.md`](docs/adr/0001-rewrite-stack.md).
 - `.github/workflows/backend-ci.yml` and `.github/workflows/frontend-ci.yml`
-  run on every pull request: tests, lint/typecheck, the production build,
-  a container image build + Trivy scan (backend), and a full Playwright
-  run against DynamoDB Local + the packaged backend (frontend).
+  run backend tests against DynamoDB Local and check frontend lint, types,
+  formatting, tests, and production build. Playwright runs against the
+  built Lightsail images, using temporary SQLite storage.
 - `.github/workflows/terraform-ci.yml` runs `fmt`/`validate`/`plan` for both
   Terraform environments on pull requests that touch `infra/`.
-- `.github/workflows/deploy-staging.yml` and `deploy-production.yml`
-  Terraform-apply and redeploy via GitHub OIDC (no long-lived AWS keys);
-  production requires an approved GitHub Environment review.
+- `.github/workflows/lightsail.yml` runs the backend, frontend, and solver
+  checks and tests both release images together with SQLite. A passing
+  `main` build uploads those exact images for the Lightsail deploy timer.
 
 ## AWS infrastructure
 
@@ -109,7 +110,7 @@ npm run e2e
 
 - **`infra/bootstrap/`** - one-time, manually-applied setup: the shared
   Terraform state bucket, the ECR repository, and the GitHub Actions OIDC
-  provider/IAM roles every workflow assumes. See
+  provider/IAM roles for the legacy workflows. See
   [`docs/runbooks/aws-bootstrap.md`](docs/runbooks/aws-bootstrap.md) to go
   from a bare AWS account to a deployable one.
 - **`infra/modules/`** - reusable building blocks (network, DynamoDB, JWT

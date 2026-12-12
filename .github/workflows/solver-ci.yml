@@ -1,25 +1,7 @@
 name: OFC Study CI
 
 on:
-  pull_request:
-    paths:
-      - "solver/**"
-      - "backend/src/main/java/poker/ofc/domain/**"
-      - "backend/.mvn/**"
-      - "backend/mvnw"
-      - "deploy/vps/Dockerfile.web"
-      - "deploy/vps/Caddyfile"
-      - ".github/workflows/solver-ci.yml"
-  push:
-    branches: [main]
-    paths:
-      - "solver/**"
-      - "backend/src/main/java/poker/ofc/domain/**"
-      - "backend/.mvn/**"
-      - "backend/mvnw"
-      - "deploy/vps/Dockerfile.web"
-      - "deploy/vps/Caddyfile"
-      - ".github/workflows/solver-ci.yml"
+  workflow_call:
 
 permissions:
   contents: read
@@ -47,4 +29,3 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium webkit
           npm run test:browser
-      - run: docker build -f deploy/vps/Dockerfile.web --build-arg OFC_STUDY_ENABLED=true -t ofc-web:ci .
