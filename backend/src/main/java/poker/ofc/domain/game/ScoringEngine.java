@@ -2,10 +2,13 @@ package poker.ofc.domain.game;
 
 import poker.ofc.domain.board.Board;
 import poker.ofc.domain.board.Row;
+import poker.ofc.domain.eval.HandRank;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Scores a set of completed boards using the standard head-to-head Pineapple
@@ -21,16 +24,49 @@ public final class ScoringEngine {
     private ScoringEngine() {
     }
 
+    /** A completed board's scoring values, reusable across head-to-head comparisons. */
+    public static final class EvaluatedBoard {
+        private final boolean fouled;
+        private final int royalties;
+        private final HandRank[] ranks;
+
+        private EvaluatedBoard(Board board) {
+            fouled = board.isFouled();
+            royalties = board.royaltyTotal();
+            ranks = new HandRank[Row.values().length];
+            if (!fouled) {
+                for (Row row : Row.values()) {
+                    ranks[row.ordinal()] = board.handRank(row);
+                }
+            }
+        }
+    }
+
+    public static EvaluatedBoard evaluate(Board board) {
+        if (!board.isComplete()) {
+            throw new IllegalStateException("Cannot evaluate an incomplete board");
+        }
+        return new EvaluatedBoard(board);
+    }
+
     public static HandResult score(List<String> playerIds, Map<String, Board> boards) {
+        return score(playerIds, boards, Set.of());
+    }
+
+    private static HandResult score(List<String> playerIds, Map<String, Board> boards, Set<String> fantasyland) {
+        Map<String, EvaluatedBoard> evaluated = new LinkedHashMap<>();
         for (String playerId : playerIds) {
-            if (!boards.get(playerId).isComplete()) {
+            Board board = boards.get(playerId);
+            if (!board.isComplete()) {
                 throw new IllegalStateException("Cannot score an incomplete board for " + playerId);
             }
+            evaluated.put(playerId, evaluate(board));
         }
 
         List<PlayerResult> results = new ArrayList<>();
         for (String playerId : playerIds) {
-            Board self = boards.get(playerId);
+            Board board = boards.get(playerId);
+            EvaluatedBoard self = evaluated.get(playerId);
             List<PairwiseResult> vsOpponents = new ArrayList<>();
             int total = 0;
 
@@ -38,13 +74,14 @@ public final class ScoringEngine {
                 if (opponentId.equals(playerId)) {
                     continue;
                 }
-                PairwiseResult result = scorePair(self, boards.get(opponentId), opponentId);
+                PairwiseResult result = scorePair(self, evaluated.get(opponentId), opponentId);
                 vsOpponents.add(result);
                 total += result.total();
             }
 
-            boolean fantasylandNext = self.qualifiesForFantasyland() || self.qualifiesToStayInFantasyland();
-            results.add(new PlayerResult(playerId, self.isFouled(), self.royaltyTotal(), total, vsOpponents, fantasylandNext));
+            boolean fantasylandNext = fantasyland.contains(playerId)
+                    ? board.qualifiesToStayInFantasyland() : board.qualifiesForFantasyland();
+            results.add(new PlayerResult(playerId, self.fouled, self.royalties, total, vsOpponents, fantasylandNext));
         }
         return new HandResult(results);
     }
@@ -54,31 +91,31 @@ public final class ScoringEngine {
         if (!hand.isComplete()) {
             throw new IllegalStateException("Cannot score an incomplete hand");
         }
-        Map<String, Board> boards = new java.util.LinkedHashMap<>();
+        Map<String, Board> boards = new LinkedHashMap<>();
         for (String playerId : hand.seatOrder()) {
             boards.put(playerId, hand.boardOf(playerId).board());
         }
-        return score(hand.seatOrder(), boards);
+        var fantasyland = hand.seatOrder().stream().filter(id -> hand.boardOf(id).isFantasyland())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return score(hand.seatOrder(), boards, fantasyland);
     }
 
-    private static PairwiseResult scorePair(Board self, Board opponent, String opponentId) {
-        boolean selfFouled = self.isFouled();
-        boolean opponentFouled = opponent.isFouled();
-        int royaltyDifferential = self.royaltyTotal() - opponent.royaltyTotal();
+    public static PairwiseResult scorePair(EvaluatedBoard self, EvaluatedBoard opponent, String opponentId) {
+        int royaltyDifferential = self.royalties - opponent.royalties;
 
-        if (selfFouled && opponentFouled) {
+        if (self.fouled && opponent.fouled) {
             return PairwiseResult.of(opponentId, 0, 0, 0);
         }
-        if (selfFouled) {
+        if (self.fouled) {
             return PairwiseResult.of(opponentId, -3, -3, royaltyDifferential);
         }
-        if (opponentFouled) {
+        if (opponent.fouled) {
             return PairwiseResult.of(opponentId, 3, 3, royaltyDifferential);
         }
 
         int rowPoints = 0;
-        for (Row row : Row.values()) {
-            rowPoints += Integer.signum(self.handRank(row).compareTo(opponent.handRank(row)));
+        for (int row = 0; row < self.ranks.length; row++) {
+            rowPoints += Integer.signum(self.ranks[row].compareTo(opponent.ranks[row]));
         }
         int scoopBonus = rowPoints == 3 ? 3 : rowPoints == -3 ? -3 : 0;
         return PairwiseResult.of(opponentId, rowPoints, scoopBonus, royaltyDifferential);

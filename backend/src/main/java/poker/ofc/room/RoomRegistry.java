@@ -46,4 +46,12 @@ public class RoomRegistry {
     public void remove(String roomId) {
         activeRooms.remove(roomId);
     }
+
+    boolean isCurrent(Room room) {
+        return activeRooms.get(room.roomId()) == room;
+    }
+
+    void remove(Room room) {
+        activeRooms.remove(room.roomId(), room);
+    }
 }

@@ -1,0 +1,33 @@
+{$OFC_DOMAIN} {
+    encode zstd gzip
+    redir /ofc /ofc/ 308
+    redir /ofc/solver /ofc/solver/ 308
+    handle /ofc/solver/api/* {
+        respond 404
+    }
+    handle_path /ofc/solver/* {
+        root * /study
+        header /assets/wasm/* Cache-Control "no-cache"
+        @wasm path_regexp \.wasm$
+        header @wasm Content-Type application/wasm
+        file_server
+    }
+    handle_path /ofc/api/* {
+        rewrite * /api{uri}
+        reverse_proxy backend:8080 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle_path /ofc/ws/* {
+        rewrite * /ws{uri}
+        reverse_proxy backend:8080 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle_path /ofc/* {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+    respond 404
+}

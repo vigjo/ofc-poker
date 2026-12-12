@@ -1,6 +1,7 @@
 package poker.ofc.room.persistence;
 
 import jakarta.inject.Inject;
+import jakarta.enterprise.inject.Instance;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.health.HealthCheck;
 import org.eclipse.microprofile.health.HealthCheckResponse;
@@ -18,7 +19,13 @@ import software.amazon.awssdk.services.dynamodb.model.DescribeTableRequest;
 public class DynamoDbHealthCheck implements HealthCheck {
 
     @Inject
-    DynamoDbClient dynamoDbClient;
+    Instance<DynamoDbClient> dynamoDbClient;
+
+    @Inject
+    Instance<SqliteRoomRepository> sqlite;
+
+    @ConfigProperty(name = "ofc.storage")
+    String storage;
 
     private final String tableName;
 
@@ -29,8 +36,15 @@ public class DynamoDbHealthCheck implements HealthCheck {
 
     @Override
     public HealthCheckResponse call() {
+        if (storage.equals("sqlite")) {
+            try {
+                return sqlite.get().healthy() ? HealthCheckResponse.up("sqlite") : HealthCheckResponse.down("sqlite");
+            } catch (Exception e) {
+                return HealthCheckResponse.down("sqlite");
+            }
+        }
         try {
-            dynamoDbClient.describeTable(DescribeTableRequest.builder().tableName(tableName).build());
+            dynamoDbClient.get().describeTable(DescribeTableRequest.builder().tableName(tableName).build());
             return HealthCheckResponse.up("dynamodb-rooms-table");
         } catch (Exception e) {
             return HealthCheckResponse.down("dynamodb-rooms-table");

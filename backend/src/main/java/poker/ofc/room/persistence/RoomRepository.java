@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.enterprise.inject.Instance;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import poker.ofc.room.RoomException;
@@ -45,20 +46,25 @@ public class RoomRepository {
     private static final Logger LOG = Logger.getLogger(RoomRepository.class);
 
     private final DynamoDbTable<RoomItem> table;
+    private final SqliteRoomRepository sqlite;
     private final ObjectMapper objectMapper;
 
     @Inject
-    public RoomRepository(DynamoDbEnhancedClient enhancedClient, DynamoDbClient plainClient, ObjectMapper objectMapper,
+    public RoomRepository(Instance<DynamoDbEnhancedClient> enhancedClient, Instance<DynamoDbClient> plainClient, Instance<SqliteRoomRepository> sqliteRepository, ObjectMapper objectMapper,
+                           @ConfigProperty(name = "ofc.storage") String storage,
                            @ConfigProperty(name = "ofc.dynamodb.rooms-table") String tableName,
                            @ConfigProperty(name = "ofc.dynamodb.endpoint-override") Optional<String> endpointOverride) {
-        this.table = enhancedClient.table(tableName, RoomItem.TABLE_SCHEMA);
+        if (!storage.equals("sqlite") && !storage.equals("dynamodb")) throw new IllegalArgumentException("Unknown storage: " + storage);
+        this.sqlite = storage.equals("sqlite") ? sqliteRepository.get() : null;
+        this.table = sqlite == null ? enhancedClient.get().table(tableName, RoomItem.TABLE_SCHEMA) : null;
         this.objectMapper = objectMapper;
-        if (endpointOverride.isPresent() && !endpointOverride.get().isBlank()) {
-            ensureLocalTableExists(plainClient, tableName);
+        if (sqlite == null && endpointOverride.isPresent() && !endpointOverride.get().isBlank()) {
+            ensureLocalTableExists(plainClient.get(), tableName);
         }
     }
 
     public void save(RoomSnapshot snapshot, long expectedPreviousVersion) {
+        if (sqlite != null) { sqlite.save(snapshot, expectedPreviousVersion); return; }
         RoomItem item = new RoomItem();
         item.setRoomId(snapshot.roomId());
         item.setVersion(snapshot.version());
@@ -93,6 +99,7 @@ public class RoomRepository {
     }
 
     public Optional<RoomSnapshot> load(String roomId) {
+        if (sqlite != null) return sqlite.load(roomId);
         RoomItem item = table.getItem(Key.builder().partitionValue(roomId).build());
         if (item == null) {
             return Optional.empty();

@@ -38,6 +38,13 @@ public class RoomResource {
     }
 
     @POST
+    @Path("/practice")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public SeatCredentials createPractice(@Valid CreatePracticeRequest request) {
+        return roomService.createPractice(request.displayName(), !Boolean.FALSE.equals(request.solverFeedback()));
+    }
+
+    @POST
     @Path("/{roomId}/join")
     @Consumes(MediaType.APPLICATION_JSON)
     public SeatCredentials joinRoom(@PathParam("roomId") String roomId, @Valid JoinRoomRequest request) {
@@ -71,7 +78,8 @@ public class RoomResource {
     public RoomStateView applyMove(@PathParam("roomId") String roomId, @HeaderParam("Authorization") String authHeader,
                                     @Valid MoveRequest request) {
         GuestPrincipal principal = authenticate(roomId, authHeader);
-        return roomService.applyMove(roomId, principal.playerId(), request.requestId(), request.placements(), request.discard());
+        return roomService.applyMove(roomId, principal.playerId(), request.requestId(), request.placements(),
+                request.discard(), request.actingPlayerId(), request.expectedVersion());
     }
 
     private GuestPrincipal authenticate(String roomId, String authHeader) {
