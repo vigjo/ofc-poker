@@ -83,7 +83,7 @@ jobs:
             '{app:"ofc", sha:$sha, run_id:$run_id, attempt:$attempt, images:$images[0]}' > release/manifest.json
           docker save "ofc-backend:$GITHUB_SHA" "ofc-web:$GITHUB_SHA" \
             | gzip -1 > release/images.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: lightsail-${{ github.run_attempt }}
@@ -94,7 +94,7 @@ jobs:
       - name: Collect container logs
         if: failure() && env.OFC_TEST_DIR != ''
         run: docker compose logs --no-color
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: lightsail-playwright-report
